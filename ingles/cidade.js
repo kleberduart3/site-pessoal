@@ -117,7 +117,8 @@ const isRoad = (i, j) => Math.abs(i) <= 4 && Math.abs(j) <= 4 && (i === -4 || i 
 export async function init(el, opt) {
   const W = el.clientWidth || 360, H = el.clientHeight || 640;
   const renderer = new THREE.WebGLRenderer({antialias: true, powerPreference: 'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75)); renderer.setSize(W, H);
+  const mobile = matchMedia('(pointer: coarse)').matches; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.4 : 1.75));
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); opt.onLost && opt.onLost(); }); renderer.setSize(W, H);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   el.appendChild(renderer.domElement);
@@ -126,7 +127,7 @@ export async function init(el, opt) {
   scene.fog = new THREE.Fog('#f3cf9c', 90, 210);
   const cam = new THREE.PerspectiveCamera(34, W / H, 0.5, 500); let zoom = 1.6;
   scene.add(new THREE.HemisphereLight('#ffe7c4', '#5d7d3a', 1.05));
-  const sun = new THREE.DirectionalLight('#ffc98c', 3.2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  const sun = new THREE.DirectionalLight('#ffc98c', 3.2); sun.castShadow = true; sun.shadow.mapSize.set(mobile ? 1024 : 2048, mobile ? 1024 : 2048);
   Object.assign(sun.shadow.camera, {left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160}); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
 
@@ -337,7 +338,7 @@ export async function init(el, opt) {
   function startTalk(n) { talking = n; target = null; const dx = n.nx - me.o.position.x, dz = n.nz - me.o.position.z; me.o.rotation.y = Math.atan2(dx, dz); n.c.o.rotation.y = Math.atan2(-dx, -dz); npcs.forEach(o => { o.bd.visible = o.lb.visible = false; }); n.side = null; me.base = 'Idle'; me.play('Idle'); opt.onTalk(n.sc); }
 
   const composer = new EffectComposer(renderer); composer.addPass(new RenderPass(scene, cam));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.35, 0.55, 0.82); composer.addPass(bloom);
+  if (!mobile) composer.addPass(new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.35, 0.55, 0.82));
   const tilt = new ShaderPass(TiltShift); tilt.uniforms.res.value.set(W, H); composer.addPass(tilt); composer.addPass(new OutputPass());
   let fancy = true, fpsT = 0, fpsN = 0;
   const clock = new THREE.Clock(); let t = 0, alive = true;

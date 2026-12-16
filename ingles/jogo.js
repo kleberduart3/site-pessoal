@@ -158,6 +158,11 @@ const icoSvg = k => A.pic ? A.pic(k) : '';
 let W = null, wLoading = false;
 const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
 function shell() { if ($('gpanel')) return; $('gameV').innerHTML = '<div id="world" class="world hide"><div id="worldCv"></div><div class="whud"><span class="pill"><span class="coin"></span><b id="wCoins">0</b></span><button class="pill" id="wFriends">Jogar com amigos</button><button class="pill" id="wList">Lista</button></div><div class="whint" id="whint">Toque no chão pra andar. Toque num personagem pra conversar.</div><div id="worldUI"></div></div><div id="gpanel"></div>'; }
+function worldErr(msg) {
+  const h = $('whint'); if (!h) return; h.classList.remove('hide'); h.style.pointerEvents = 'auto';
+  h.innerHTML = `A cidade não abriu (${esc(String(msg || 'erro desconhecido').slice(0, 120))}).<br><button class="pill" id="wRetry" style="margin:8px auto 0">Tentar de novo</button> <button class="pill" id="wList2" style="margin:8px auto 0">Ver lista</button>`;
+  $('wRetry').onclick = () => location.reload(); $('wList2').onclick = () => listHome();
+}
 function panel() { shell(); $('world').classList.add('hide'); const p = $('gpanel'); p.classList.remove('hide'); return p; }
 function world() {
   shell(); $('gpanel').classList.add('hide'); $('world').classList.remove('hide'); $('wCoins').textContent = S().coins;
@@ -166,8 +171,8 @@ function world() {
   if (wLoading) return; wLoading = true;
   import('./cidade.js').then(m => {
     $('whint').textContent = 'Carregando a cidade...';
-    return m.init($('worldCv'), {scenarios: SC, getAv: () => avCfg(S().av), onProgress: f => { $('whint').textContent = 'Carregando a cidade... ' + Math.round(f * 100) + '%'; }, onTalk: c => { $('whint').classList.add('hide'); solo(c, true); }});
-  }).then(w => { W = w; A.W = W; $('whint').textContent = 'Toque no chão pra andar. Toque num personagem pra conversar.'; Object.keys(S().conv || {}).forEach(id => W.setDone(id)); }).catch(e => { console.error('cidade', e && (e.stack || e.message || e)); wLoading = false; listHome(); A.toast('Não consegui abrir a cidade 3D. Mostrando a lista.'); });
+    return m.init($('worldCv'), {onLost: () => worldErr('o celular liberou a memória de vídeo'), scenarios: SC, getAv: () => avCfg(S().av), onProgress: f => { $('whint').textContent = 'Carregando a cidade... ' + Math.round(f * 100) + '%'; }, onTalk: c => { $('whint').classList.add('hide'); solo(c, true); }});
+  }).then(w => { W = w; A.W = W; $('whint').textContent = 'Toque no chão pra andar. Toque num personagem pra conversar.'; Object.keys(S().conv || {}).forEach(id => W.setDone(id)); }).catch(e => { console.error('cidade', e && (e.stack || e.message || e)); wLoading = false; worldErr(e && (e.message || String(e))); });
 }
 
 /* ---------------- tela inicial do jogo ---------------- */

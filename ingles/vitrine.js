@@ -18,7 +18,7 @@ function lights(scene, shadow) {
 export async function studio(el, opt = {}) {
   await loadAssets(opt.onProgress);
   const W = el.clientWidth || 360, H = el.clientHeight || 300;
-  const r = new THREE.WebGLRenderer({antialias: true, alpha: true}); r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setSize(W, H);
+  const r = new THREE.WebGLRenderer({antialias: true, alpha: true}); r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); r.setSize(W, H);
   r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   el.appendChild(r.domElement);
   const scene = new THREE.Scene();
@@ -52,17 +52,22 @@ export async function studio(el, opt = {}) {
     if (ch) { ch.o.rotation.y = yaw; ch.mixer.update(dt); } isl.rotation.y = yaw * 0.25; comp.render(); })();
   new ResizeObserver(() => { const w = el.clientWidth, h = el.clientHeight; if (!w || !h) return; r.setSize(w, h); comp.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }).observe(el);
 
-  // miniaturas 3D (um renderizador pequeno, uma por vez)
-  const TS = 192, tr2 = new THREE.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true}); tr2.setSize(TS, TS); tr2.outputColorSpace = THREE.SRGBColorSpace; tr2.toneMapping = THREE.ACESFilmicToneMapping;
+  // miniaturas 3D no mesmo motor (sem abrir outro contexto WebGL)
+  const TS = 160, rt = new THREE.WebGLRenderTarget(TS, TS, {samples: 4}); rt.texture.colorSpace = THREE.SRGBColorSpace;
   const ts = new THREE.Scene(); lights(ts, false); const tc = new THREE.PerspectiveCamera(26, 1, 0.5, 100); tc.position.set(0, 3, 13); tc.lookAt(0, 2.15, 0);
+  const buf = new Uint8Array(TS * TS * 4), cv = document.createElement('canvas'); cv.width = cv.height = TS; const cx = cv.getContext('2d'), img = cx.createImageData(TS, TS);
   const cache = new Map(); let queue = Promise.resolve();
   function thumb(av) {
     const k = JSON.stringify(av); if (cache.has(k)) return cache.get(k);
-    const p = queue = queue.then(() => new Promise(ok => requestAnimationFrame(() => { const c = makeChar(lookOf(av)); c.o.rotation.y = 0.45; c.mixer.update(0.4); ts.add(c.o); tr2.render(ts, tc); const url = tr2.domElement.toDataURL('image/png'); ts.remove(c.o); ok(url); })));
+    const p = queue = queue.then(() => new Promise(ok => requestAnimationFrame(() => { try {
+      const c = makeChar(lookOf(av)); c.o.rotation.y = 0.45; c.mixer.update(0.4); ts.add(c.o);
+      r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(ts, tc); r.readRenderTargetPixels(rt, 0, 0, TS, TS, buf); r.setRenderTarget(null);
+      for (let y = 0; y < TS; y++) img.data.set(buf.subarray((TS - 1 - y) * TS * 4, (TS - y) * TS * 4), y * TS * 4);
+      cx.putImageData(img, 0, 0); ts.remove(c.o); ok(cv.toDataURL('image/png')); } catch (e) { ok(''); } })));
     cache.set(k, p); return p;
   }
   return {
     show, thumb,
     cheer() { if (!ch) return; ch.cur = null; ch.play('Cheer', 0.15); },
-    destroy() { alive = false; r.dispose(); tr2.dispose(); el.innerHTML = ''; }};
+    destroy() { alive = false; r.dispose(); rt.dispose(); el.innerHTML = ''; }};
 }
