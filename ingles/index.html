@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Inglês do Kleber</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a8f87">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Inglês">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
@@ -349,6 +355,7 @@ $('useCode').onclick=()=>{const v=$('otherCode').value.trim();if(!isUUID(v)){toa
   rpc('ingles_get',{p_codigo:v}).then(d=>{if(!d){toast('Não achei progresso com esse código.');return}
     CODE=v;try{localStorage.setItem(KEY+'-code',CODE)}catch(e){}merge(d);save();renderHome();$('sheet').classList.add('hide');toast('Progresso sincronizado.')}).catch(()=>toast('Sem conexão. Tente de novo.'))};
 renderHome();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
