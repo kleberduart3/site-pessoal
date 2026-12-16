@@ -145,7 +145,7 @@ function home() {
   $('gameV').innerHTML = `<div class="ghead"><h2>Conversar</h2><p class="soft">Fale com personagens ou jogue com amigos. O mediador sugere frases e corrige no caminho.</p></div>
   <div class="live"><div><b>Jogar com amigos</b><span>Cada um no seu celular, mesma sala</span></div><button class="btn" id="mk">Criar sala</button><div class="join"><input id="jc" maxlength="4" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="btn" id="jn">Entrar</button></div></div>
   <h3 class="sub">Treinar sozinho</h3>
-  <div class="scs">${SC.map(c => `<button class="sc" data-id="${c.id}">${avatar(c.av, 'scav')}<div><b>${esc(c.t)}</b><span>${esc(c.nome)} · até 30 moedas</span></div>${icoSvg(c.ico)}</button>`).join('')}</div>`;
+  <div class="scs">${SC.map(c => `<button class="sc" data-id="${c.id}" style="--img:url(cenas/${c.id}.webp)">${avatar(c.av, 'scav')}<div><b>${esc(c.t)}</b><span>${esc(c.nome)} · até 30 moedas</span></div>${icoSvg(c.ico)}</button>`).join('')}</div>`;
   $('gameV').querySelector('.scs').onclick = e => { const b = e.target.closest('.sc'); if (b) solo(SC.find(c => c.id === b.dataset.id)); };
   $('mk').onclick = () => live(null);
   $('jn').onclick = () => { const c = $('jc').value.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(c)) { A.toast('O código tem 4 letras.'); return; } live(c); };
@@ -181,43 +181,53 @@ let mid = 0;
 let G = null;
 function solo(c) {
   G = {c, hist: [], done: new Set(), turns: 0, busy: false, sug: null, pt: null};
-  chatShell(c.t, '', goalsHtml(c.objEu, G.done));
-  $('csub').textContent = 'Tu fala com ' + c.nome;
+  $('gameV').innerHTML = `<div class="scene"><div class="sfill" style="background-image:url(cenas/${c.id}.webp)"><div class="stop"><button class="x" id="cx" aria-label="Sair">×</button><div class="sbar"><i id="sbar"></i></div><button class="end" id="cend">Encerrar</button></div>
+  <div class="goals" id="goals">${goalsHtml(c.objEu, G.done)}</div></div>
+  <div class="dlg"><span class="tag">${esc(c.nome)}</span><div id="said"></div><p class="line" id="line"></p><p class="lpt" id="lpt"></p><div class="lbt"><button id="lsay">Ouvir de novo</button><button id="lslow">Devagar</button><button id="lpb">Tradução</button></div>
+  <div class="ops" id="ops"></div>
+  <div class="cin"><textarea id="cinp" rows="1" placeholder="Ou fale do teu jeito" autocapitalize="off" autocomplete="off"></textarea><button class="cmic" id="cmic" aria-label="Falar"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1a7 7 0 0 0 6-6.9z"/></svg></button><button class="csend" id="csend" aria-label="Enviar">➤</button></div></div></div>`;
+  const inp = $('cinp'); inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); soloSend(); } };
+  $('cmic').onclick = () => mic($('cmic'), inp, soloSend);
+  $('csend').onclick = () => soloSend();
   $('cx').onclick = home; $('cend').onclick = soloEnd;
-  $('help').onclick = () => { if (G.sug) tips(G.sug, G.pt); else A.toast('Espera a primeira fala do personagem.'); };
-  $('csend').onclick = soloSend;
+  $('lsay').onclick = () => speak($('line').textContent, c.nome);
+  $('lslow').onclick = () => { speak($('line').textContent, c.nome); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance($('line').textContent); u.lang = 'en-US'; u.rate = .7; speechSynthesis.speak(u); } catch (e) {} };
+  $('lpb').onclick = () => $('lpt').classList.toggle('show');
+  $('ops').onclick = e => { const b = e.target.closest('button'); if (b && !G.busy) soloSend(G.sug[+b.dataset.i]); };
   soloTurn();
 }
+function dots(on) { const l = $('line'); if (on) { l.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>'; $('lpt').textContent = ''; $('ops').innerHTML = ''; } }
 async function soloTurn() {
-  G.busy = true; typing(true);
+  G.busy = true; dots(true);
   try {
     const r = await ia({modo: 'turno', cenario: G.c, hist: G.hist});
-    typing(false);
     const last = G.hist[G.hist.length - 1];
-    if (last && last.q === 'eu' && r.correction) fix(last.id, r.correction);
-    const m = {id: ++mid, t: r.reply || '...', pt: r.reply_pt, name: G.c.nome, av: G.c.av};
-    G.hist.push({q: 'ia', t: m.t, id: m.id}); bubble(m); speak(m.t, G.c.nome);
-    G.sug = r.suggestions; G.pt = r.suggestions_pt;
+    const c = r.correction && last && last.q === 'eu' ? r.correction : null;
+    $('said').innerHTML = last && last.q === 'eu' ? `<div class="saidl${c ? ' bad' : ''}"><b>Tu:</b> ${esc(last.t)}${c ? `<div class="corr"><b>Melhor assim:</b> ${esc(c.better)}<br><span>${esc(c.why_pt || '')}</span></div>` : ' <span class="okk">✓</span>'}</div>` : '';
+    const t = r.reply || '...'; G.hist.push({q: 'ia', t});
+    $('line').textContent = t; $('lpt').textContent = r.reply_pt || ''; $('lpt').classList.remove('show');
+    speak(t, G.c.nome);
+    G.sug = (r.suggestions || []).slice(0, 3); G.pt = r.suggestions_pt || [];
+    $('ops').innerHTML = G.sug.map((s, i) => `<button data-i="${i}"><b>${esc(s)}</b>${G.pt[i] ? `<span>${esc(G.pt[i])}</span>` : ''}</button>`).join('');
     (r.goals_done || []).forEach(i => { if (i >= 0 && i < G.c.objEu.length) G.done.add(+i); });
-    $('goals').innerHTML = goalsHtml(G.c.objEu, G.done);
-    if (G.done.size === G.c.objEu.length) setTimeout(() => A.toast('Todos os objetivos feitos! Toca em Encerrar pra ver tua nota.'), 1500);
-  } catch (e) { typing(false); A.toast(errMsg(e)); }
+    $('goals').innerHTML = goalsHtml(G.c.objEu, G.done); $('sbar').style.width = (G.done.size / G.c.objEu.length * 100) + '%';
+    if (G.done.size === G.c.objEu.length) A.toast('Objetivos completos! Toca em Encerrar pra ver tua nota.');
+  } catch (e) { $('line').textContent = errMsg(e); }
   G.busy = false;
 }
-function soloSend() {
-  if (!G || G.busy) return; const inp = $('cinp'), t = inp.value.trim(); if (!t) return;
+function soloSend(txt) {
+  if (!G || G.busy) return; const inp = $('cinp'), t = (typeof txt === 'string' ? txt : inp.value).trim(); if (!t) return;
   if (recOn && rec) rec.stop();
-  inp.value = ''; inp.style.height = 'auto'; $('tips').classList.add('hide');
-  const m = {id: ++mid, t, mine: true}; G.hist.push({q: 'eu', t, id: m.id}); bubble(m); G.turns++;
+  inp.value = ''; G.hist.push({q: 'eu', t}); G.turns++;
+  $('said').innerHTML = `<div class="saidl"><b>Tu:</b> ${esc(t)}</div>`;
   if (G.turns >= 14) { soloEnd(); return; }
   soloTurn();
 }
 async function soloEnd() {
   if (!G) return; if (!G.hist.some(h => h.q === 'eu')) { home(); return; }
-  G.busy = true; typing(true);
+  G.busy = true; dots(true);
   let r = {score: 60, feedback_pt: 'Boa conversa!', practice: []};
   try { r = await ia({modo: 'fim', cenario: G.c, hist: G.hist}); } catch (e) {}
-  typing(false);
   const sc = Math.max(0, Math.min(100, +r.score || 0)), coins = 10 + Math.round(sc / 5) + G.done.size * 2;
   A.addCoins(Math.min(coins, 38)); A.markDay && A.markDay();
   result(`${sc}`, 'pontos', coins, r.feedback_pt, r.focus_pt, r.practice, () => solo(G.c));
@@ -276,6 +286,7 @@ function liveStart(p) {
   L.started = true; L.sc = SC.find(c => c.id === p.sc) || SC[0]; L.role = p.roles[L.me.id] || 'A'; L.roles = p.roles; L.hist = []; L.gA = new Set(); L.gB = new Set(); L.words = new Set();
   const c = L.sc, obj = L.role === 'A' ? c.objEu : c.objIa;
   chatShell(c.t, '', goalsHtml(obj, new Set()));
+  $('msgs').style.backgroundImage = `linear-gradient(color-mix(in srgb,var(--bg) 82%,transparent),color-mix(in srgb,var(--bg) 82%,transparent)),url(cenas/${c.id}.webp)`;
   liveSub();
   $('cx').onclick = home; $('cend').onclick = () => { if (L.host) L.ch.send({type: 'broadcast', event: 'end', payload: {}}); else A.toast('Quem criou a sala encerra a partida.'); };
   if (!L.host) $('cend').classList.add('hide');
