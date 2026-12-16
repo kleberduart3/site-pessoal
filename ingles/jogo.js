@@ -60,20 +60,34 @@ A.addCoins = n => { ensure(); S().coins += n; A.save(); hud(); };
 function hud() { ensure(); const c = $('sCoins'); if (c) c.textContent = S().coins; const wc = $('wCoins'); if (wc) wc.textContent = S().coins; const m = $('miniAv'); if (m) m.innerHTML = avatar(S().av, 'mini'); }
 
 /* ---------------- loja ---------------- */
-let shopSlot = 'shirt', pend = null;
+let shopSlot = 'shirt', pend = null, ST = null, stLoading = false;
+function shopFrame() {
+  const v = $('shopV'); if ($('shopBody')) return v;
+  v.innerHTML = `${glOK() ? '<div class="studio" id="studio"><div class="stLoad" id="stLoad">Montando teu avatar 3D...</div><div class="stBar" id="stBar"></div></div>' : '<div id="stFlat"></div>'}<div id="shopBody"></div>`;
+  if (glOK() && !stLoading) { stLoading = true; import('./vitrine.js').then(m => m.studio($('studio'), {av: avCfg(S().av), onProgress: f => { const l = $('stLoad'); if (l) l.textContent = 'Montando teu avatar 3D... ' + Math.round(f * 100) + '%'; }}))
+    .then(st => { ST = st; const l = $('stLoad'); if (l) l.remove(); shop(); }).catch(e => { console.error('vitrine', e && (e.stack || e)); stLoading = false; $('studio').outerHTML = '<div id="stFlat"></div>'; shop(); }); }
+  return v;
+}
+function glOK() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 function shop() {
-  ensure(); const s = S(), v = $('shopV');
+  ensure(); const s = S(); shopFrame();
   const list = shopSlot === 'skin' ? SK.map((_, i) => ({id: i, nome: 'Tom ' + (i + 1), p: 0, own: true, on: s.av.skin === i, cfg: Object.assign({}, s.av, {skin: i})}))
     : IT.filter(i => i[1] === shopSlot).map(i => ({id: i[0], nome: i[2], p: i[3], own: !i[3] || s.owned.includes(i[0]), on: s.av[shopSlot] === i[0], cfg: Object.assign({}, s.av, {[shopSlot]: i[0]})}));
-  v.innerHTML = `<div class="shopTop">${avatar(pend ? pend.cfg : s.av, 'big')}<div><p class="coinBig"><span class="coin"></span>${s.coins}</p><p class="soft">Ganhe moedas nas lições e nas conversas.</p>${pend ? `<button class="btn" id="buy">Comprar ${esc(pend.nome)} por ${pend.p}</button><button class="btn ghost" id="cancel">Cancelar</button>` : ''}</div></div>
+  const cur = pend ? pend.cfg : s.av;
+  if (ST) ST.show(avCfg(cur)); else if ($('stFlat')) $('stFlat').innerHTML = `<div class="shopTop">${avatar(cur, 'big')}</div>`;
+  const bar = $('stBar'); if (bar) bar.innerHTML = `<span class="pill"><span class="coin"></span><b>${s.coins}</b></span>${pend ? `<button class="pill buy" id="buy">Comprar por ${pend.p} <span class="coin"></span></button><button class="pill" id="cancel">Cancelar</button>` : `<span class="pill soft2">Arraste pra girar</span>`}`;
+  $('shopBody').innerHTML = `${$('stFlat') ? `<p class="coinBig"><span class="coin"></span>${s.coins}</p>${pend ? `<button class="btn" id="buy">Comprar ${esc(pend.nome)} por ${pend.p}</button><button class="btn ghost" id="cancel">Cancelar</button>` : ''}` : ''}
   <div class="slots">${SLOTS.map(([k, n]) => `<button data-s="${k}" class="${k === shopSlot ? 'on' : ''}">${n}</button>`).join('')}</div>
-  <div class="items">${list.map(x => `<button class="it${x.on ? ' on' : ''}" data-i="${x.id}">${avatar(x.cfg, 'thumb')}<b>${esc(x.nome)}</b><span>${x.on ? 'Usando' : x.own ? 'Usar' : '<span class="coin"></span>' + x.p}</span></button>`).join('')}</div>`;
+  <div class="items">${list.map(x => `<button class="it${x.on ? ' on' : ''}${pend && String(pend.id) === String(x.id) ? ' try' : ''}" data-i="${x.id}"><span class="th">${ST ? '<i class="sk"></i>' : avatar(x.cfg, 'thumb')}</span><b>${esc(x.nome)}</b><span>${x.on ? 'Usando' : x.own ? 'Usar' : '<span class="coin"></span>' + x.p}</span></button>`).join('')}</div>
+  <p class="soft" style="text-align:center;margin-top:14px">Ganhe moedas nas lições e nas conversas.</p>`;
+  if (ST) list.forEach(x => ST.thumb(avCfg(x.cfg)).then(u => { const el = document.querySelector(`.it[data-i="${x.id}"] .th`); if (el) el.innerHTML = `<img src="${u}" alt="">`; }));
+  const v = $('shopV');
   v.querySelector('.slots').onclick = e => { const b = e.target.closest('button'); if (b) { shopSlot = b.dataset.s; pend = null; shop(); } };
   v.querySelector('.items').onclick = e => { const b = e.target.closest('.it'); if (!b) return; const x = list.find(y => String(y.id) === b.dataset.i);
-    if (x.own) { s.av[shopSlot] = x.id; pend = null; A.save(); hud(); shop(); return; }
-    if (s.coins < x.p) { A.toast('Faltam ' + (x.p - s.coins) + ' moedas. Faz mais uma lição!'); pend = null; shop(); return; }
-    pend = x; shop(); };
-  if (pend) { $('buy').onclick = () => { s.coins -= pend.p; s.owned.push(pend.id); s.av[shopSlot] = pend.id; A.toast(pend.nome + ' é teu!'); pend = null; A.save(); hud(); shop(); A.beep && A.beep(true); }; $('cancel').onclick = () => { pend = null; shop(); }; }
+    if (x.own) { s.av[shopSlot] = x.id; pend = null; A.save(); hud(); shop(); ST && ST.cheer(); return; }
+    pend = x; shop(); if (s.coins < x.p) A.toast('Provando! Faltam ' + (x.p - s.coins) + ' moedas pra comprar.'); };
+  const buy = $('buy'); if (buy) buy.onclick = () => { if (s.coins < pend.p) { A.toast('Faltam ' + (pend.p - s.coins) + ' moedas. Faz mais uma lição!'); return; } s.coins -= pend.p; s.owned.push(pend.id); s.av[shopSlot] = pend.id; A.toast(pend.nome + ' é teu!'); pend = null; A.save(); hud(); shop(); ST && ST.cheer(); A.beep && A.beep(true); };
+  const cn = $('cancel'); if (cn) cn.onclick = () => { pend = null; shop(); };
 }
 
 /* ---------------- cenários ---------------- */

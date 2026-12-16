@@ -40,7 +40,7 @@ function recolor(tex, key, cloth, skin) {
   for (let i = 0; i < a.length; i += 4) {
     const [h, s, l] = hsl(a[i], a[i + 1], a[i + 2]); let o = null;
     if (isSkin(h, s, l)) { if (st) o = rgb(st[0], st[1], Math.min(0.95, Math.max(0.05, st[2] + (l - 0.68) * 0.8))); }
-    else if (ct && l > 0.08 && l < 0.97) o = rgb(ct[0], ct[1] * 0.9, Math.min(0.92, Math.max(0.06, ct[2] + (l - 0.5) * 0.7)));
+    else if (ct && l > 0.04 && l < 0.97) o = rgb(ct[0], ct[1], Math.min(0.9, Math.max(0.08, ct[2] + (l - 0.3) * 0.55)));
     if (o) { a[i] = o[0]; a[i + 1] = o[1]; a[i + 2] = o[2]; }
   }
   x.putImageData(d, 0, 0);
@@ -70,6 +70,44 @@ function signMesh(text, bg, w = 6) {
   return mesh(new THREE.BoxGeometry(w, w / 4, 0.25), [mat(bg), mat(bg), mat(bg), mat(bg), new THREE.MeshStandardMaterial({map: t}), mat(bg)]);
 }
 
+
+/* ---------- recursos compartilhados (cidade e vitrine do avatar) ---------- */
+let G = null, CLIPS = null, loading = null;
+export function loadAssets(onProgress) {
+  if (loading) { if (G && onProgress) onProgress(1); return loading; }
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = ['cidade', 'resto', 'rogue', 'knight', 'mage', 'barbarian', 'rogue_hooded']; let done = 0; const g = {};
+  loading = Promise.all(files.map(f => new Promise((ok, no) => loader.load(`3d/${f}.glb`, r => { g[f] = r; onProgress && onProgress(++done / files.length); ok(); }, undefined, no)))).then(() => { G = g; CLIPS = g.rogue.animations; return g; });
+  loading.catch(() => { loading = null; }); return loading;
+}
+const BASES = {rogue: 'rogue', knight: 'knight', mage: 'mage', barbarian: 'barbarian', hooded: 'rogue_hooded'};
+function attach(head, hand, l) {
+  if (head) {
+    const H = new THREE.Group(); H.position.y = 0.55; head.add(H);
+    const hat = {capacete: () => [mesh(new THREE.SphereGeometry(0.62, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#ffb020', 0, 0.05, 0), cyl(0.74, 0.74, 0.06, '#e09400', 0, 0.07, 0, 18)],
+      bone: () => [mesh(new THREE.SphereGeometry(0.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#3b6fe0', 0, 0.06, 0), box(0.55, 0.05, 0.45, '#2a52ad', 0, 0.08, 0.6)],
+      panama: () => [cyl(0.42, 0.46, 0.36, '#e8d3a2', 0, 0.32, 0), cyl(0.85, 0.85, 0.05, '#e8d3a2', 0, 0.16, 0, 20), cyl(0.47, 0.47, 0.09, '#1d2b33', 0, 0.2, 0)],
+      coroa: () => [cyl(0.45, 0.45, 0.26, '#ffc83d', 0, 0.3, 0), ...[0, 1, 2, 3, 4].map(q => mesh(new THREE.ConeGeometry(0.1, 0.26, 6), '#ffc83d', Math.sin(q * 1.256) * 0.4, 0.55, Math.cos(q * 1.256) * 0.4))]}[l.hat];
+    if (hat) hat().forEach(m => H.add(m));
+    if (l.glasses === 'redondo') [-0.2, 0.2].forEach(x => H.add(mesh(new THREE.TorusGeometry(0.13, 0.025, 6, 16), '#1d2b33', x, -0.35, 0.62)));
+    if (l.glasses === 'escuro') [-0.2, 0.2].forEach(x => H.add(box(0.28, 0.16, 0.05, '#111', x, -0.35, 0.62)));
+  }
+  if (hand) { const a = {cafe: () => cyl(0.12, 0.1, 0.26, '#ffffff'), prancheta: () => box(0.45, 0.6, 0.06, '#8b5a2b'), rolo: () => { const r = cyl(0.08, 0.08, 1, '#3b6fe0'); r.rotation.z = Math.PI / 2; return r; }, notebook: () => box(0.6, 0.05, 0.42, '#4b5a63'), trofeu: () => mesh(new THREE.ConeGeometry(0.18, 0.38, 10), '#ffc83d')}[l.acc]; if (a) hand.add(a()); }
+}
+export function makeChar(look) {
+  const root = skClone(G[BASES[look.base] || 'rogue'].scene), holder = new THREE.Group(); holder.add(root); root.scale.setScalar(1.6);
+  root.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
+    const nm = o.name, cloth = /Body|Arm/.test(nm) ? look.shirt : /Leg/.test(nm) ? look.pants : null;
+    if (cloth || look.skin) { o.material = o.material.clone(); o.material.map = recolor(o.material.map, nm.replace(/^.*_/, '') + (cloth || '') + (look.skin || ''), cloth, look.skin); } });
+  attach(root.getObjectByName('head'), root.getObjectByName('handslot.r'), look);
+  const mixer = new THREE.AnimationMixer(root), acts = {}; CLIPS.forEach(c => { acts[c.name] = mixer.clipAction(c); });
+  ['Cheer', 'Hit_A', 'Jump_Full_Short'].forEach(n => { if (acts[n]) { acts[n].setLoop(THREE.LoopOnce, 1); acts[n].clampWhenFinished = true; } });
+  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.95, 20), new THREE.MeshBasicMaterial({color: '#000', transparent: true, opacity: 0.18, depthWrite: false})); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; holder.add(sh);
+  const ch = {o: holder, mixer, acts, cur: null, base: 'Idle', play(n, f = 0.25) { const a = this.acts[n]; if (!a || this.cur === a) return; a.reset().fadeIn(f).play(); if (this.cur) this.cur.fadeOut(f); this.cur = a; }};
+  mixer.addEventListener('finished', () => { ch.cur = null; ch.play(ch.base); });
+  ch.play('Idle', 0); mixer.update(Math.random() * 2); return ch;
+}
+export const lookOf = av => ({base: {longo: 'mage', cacheado: 'barbarian'}[av.hair] || 'rogue', shirt: SHIRT[av.shirt] || SHIRT.camiseta, pants: av.shirt === 'terno' ? '#2b3440' : '#3c4a5c', skin: SKIN[av.skin ?? 1], hat: av.hat, glasses: av.glasses, acc: av.acc});
+
 /* ---------- mapa ---------- */
 const PLACES = [
   {id: 'obra', i: -1, j: -1}, {id: 'hotel', i: 1, j: -1}, {id: 'restaurante', i: 1, j: 1}, {id: 'reuniao', i: -1, j: 1},
@@ -92,10 +130,7 @@ export async function init(el, opt) {
   Object.assign(sun.shadow.camera, {left: -45, right: 45, top: 45, bottom: -45, near: 1, far: 160}); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
   scene.add(sun, sun.target);
 
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const files = ['cidade', 'resto', 'rogue', 'knight', 'mage', 'barbarian', 'rogue_hooded']; let done = 0; const G = {};
-  await Promise.all(files.map(f => new Promise((ok, no) => loader.load(`3d/${f}.glb`, g => { G[f] = g; opt.onProgress && opt.onProgress(++done / files.length); ok(); }, undefined, no))));
-  const CLIPS = G.rogue.animations;
+  await loadAssets(opt.onProgress);
   const piece = (lib, name) => { const c = G[lib].scene.getObjectByName(name).clone(true); c.position.set(0, 0, 0); c.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); return c; };
   const city = new THREE.Group(); city.scale.setScalar(S); scene.add(city);
   const put = (lib, name, x, z, ry = 0, sc = 1, y = 0) => { const p = piece(lib, name); p.rotation.y = ry; if (lib === 'resto') { p.position.set(x, y, z); p.scale.multiplyScalar(1.6); scene.add(p); return p; } p.position.set(x / S, y / S, z / S); p.scale.multiplyScalar(sc); city.add(p); return p; };
@@ -232,34 +267,6 @@ export async function init(el, opt) {
     A.push(t => { for (let q = 0; q < n; q++) { const s = seedp[q]; pos[q * 3] = base[q * 3] + Math.sin(t * 0.4 + s) * 1.2; pos[q * 3 + 1] = base[q * 3 + 1] + Math.sin(t * 0.9 + s * 2) * 0.5; pos[q * 3 + 2] = base[q * 3 + 2] + Math.cos(t * 0.35 + s) * 1.2; } g.attributes.position.needsUpdate = true; }); }
 
   // personagens
-  const BASES = {rogue: 'rogue', knight: 'knight', mage: 'mage', barbarian: 'barbarian', hooded: 'rogue_hooded'};
-  function attach(head, hand, l) {
-    if (head) {
-      const H = new THREE.Group(); H.position.y = 0.55; head.add(H);
-      const hat = {capacete: () => [mesh(new THREE.SphereGeometry(0.62, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#ffb020', 0, 0.05, 0), cyl(0.74, 0.74, 0.06, '#e09400', 0, 0.07, 0, 18)],
-        bone: () => [mesh(new THREE.SphereGeometry(0.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#3b6fe0', 0, 0.06, 0), box(0.55, 0.05, 0.45, '#2a52ad', 0, 0.08, 0.6)],
-        panama: () => [cyl(0.42, 0.46, 0.36, '#e8d3a2', 0, 0.32, 0), cyl(0.85, 0.85, 0.05, '#e8d3a2', 0, 0.16, 0, 20), cyl(0.47, 0.47, 0.09, '#1d2b33', 0, 0.2, 0)],
-        coroa: () => [cyl(0.45, 0.45, 0.26, '#ffc83d', 0, 0.3, 0), ...[0, 1, 2, 3, 4].map(q => mesh(new THREE.ConeGeometry(0.1, 0.26, 6), '#ffc83d', Math.sin(q * 1.256) * 0.4, 0.55, Math.cos(q * 1.256) * 0.4))]}[l.hat];
-      if (hat) hat().forEach(m => H.add(m));
-      if (l.glasses === 'redondo') [-0.2, 0.2].forEach(x => H.add(mesh(new THREE.TorusGeometry(0.13, 0.025, 6, 16), '#1d2b33', x, -0.35, 0.62)));
-      if (l.glasses === 'escuro') [-0.2, 0.2].forEach(x => H.add(box(0.28, 0.16, 0.05, '#111', x, -0.35, 0.62)));
-    }
-    if (hand) { const a = {cafe: () => cyl(0.12, 0.1, 0.26, '#ffffff'), prancheta: () => box(0.45, 0.6, 0.06, '#8b5a2b'), rolo: () => { const r = cyl(0.08, 0.08, 1, '#3b6fe0'); r.rotation.z = Math.PI / 2; return r; }, notebook: () => box(0.6, 0.05, 0.42, '#4b5a63'), trofeu: () => mesh(new THREE.ConeGeometry(0.18, 0.38, 10), '#ffc83d')}[l.acc]; if (a) hand.add(a()); }
-  }
-  function makeChar(look) {
-    const root = skClone(G[BASES[look.base] || 'rogue'].scene), holder = new THREE.Group(); holder.add(root); root.scale.setScalar(1.6);
-    root.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
-      const nm = o.name, cloth = /Body|Arm/.test(nm) ? look.shirt : /Leg/.test(nm) ? look.pants : null;
-      if (cloth || look.skin) { o.material = o.material.clone(); o.material.map = recolor(o.material.map, nm.replace(/^.*_/, '') + (cloth || '') + (look.skin || ''), cloth, look.skin); } });
-    attach(root.getObjectByName('head'), root.getObjectByName('handslot.r'), look);
-    const mixer = new THREE.AnimationMixer(root), acts = {}; CLIPS.forEach(c => { acts[c.name] = mixer.clipAction(c); });
-    ['Cheer', 'Hit_A', 'Jump_Full_Short'].forEach(n => { if (acts[n]) { acts[n].setLoop(THREE.LoopOnce, 1); acts[n].clampWhenFinished = true; } });
-    const sh = new THREE.Mesh(new THREE.CircleGeometry(0.95, 20), new THREE.MeshBasicMaterial({color: '#000', transparent: true, opacity: 0.18, depthWrite: false})); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; holder.add(sh);
-    const ch = {o: holder, mixer, acts, cur: null, base: 'Idle', play(n, f = 0.25) { const a = this.acts[n]; if (!a || this.cur === a) return; a.reset().fadeIn(f).play(); if (this.cur) this.cur.fadeOut(f); this.cur = a; }};
-    mixer.addEventListener('finished', () => { ch.cur = null; ch.play(ch.base); });
-    ch.play('Idle', 0); mixer.update(Math.random() * 2); return ch;
-  }
-  const lookOf = av => ({base: {longo: 'mage', cacheado: 'barbarian'}[av.hair] || 'rogue', shirt: SHIRT[av.shirt] || SHIRT.camiseta, pants: av.shirt === 'terno' ? '#2b3440' : '#3c4a5c', skin: SKIN[av.skin ?? 1], hat: av.hat, glasses: av.glasses, acc: av.acc});
   const NPCLOOK = {
     obra: {base: 'knight', shirt: '#8fb3ff', pants: '#c9b28a', skin: SKIN[0], hat: 'capacete'},
     hotel: {base: 'mage', shirt: '#25335a', pants: '#25335a', skin: SKIN[1]},
