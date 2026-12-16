@@ -57,7 +57,7 @@ function avatar(c, cls) {
 A.avatar = avatar;
 function ensure() { const s = S(); if (s.coins == null) s.coins = s.xp || 0; s.owned = s.owned || []; s.av = avCfg(s.av); }
 A.addCoins = n => { ensure(); S().coins += n; A.save(); hud(); };
-function hud() { ensure(); const c = $('sCoins'); if (c) c.textContent = S().coins; const m = $('miniAv'); if (m) m.innerHTML = avatar(S().av, 'mini'); }
+function hud() { ensure(); const c = $('sCoins'); if (c) c.textContent = S().coins; const wc = $('wCoins'); if (wc) wc.textContent = S().coins; const m = $('miniAv'); if (m) m.innerHTML = avatar(S().av, 'mini'); }
 
 /* ---------------- loja ---------------- */
 let shopSlot = 'shirt', pend = null;
@@ -126,6 +126,7 @@ function speak(t, who) {
   const u = new SpeechSynthesisUtterance(t); u.lang = 'en-US';
   if (vs.length) u.voice = vs[(VOX[who] || 0) % vs.length];
   u.pitch = who ? [1, 1.2, .85, 1.05, .95, 1.15][(VOX[who] || 0) % 6] : 1; u.rate = .95;
+  if (W && G && G.world && who && who !== 'eu') { u.onstart = () => W.talk('npc', true); u.onend = u.onerror = () => W.talk('npc', false); }
   speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 
@@ -139,21 +140,38 @@ async function ia(body) {
 const errMsg = e => ({sem_chave: 'O mediador ainda não está ligado: falta configurar a chave da IA no Supabase.', limite: 'Limite diário de conversa atingido. Volta amanhã!'}[e.message] || 'Falha de conexão com o mediador. Tenta de novo.');
 const icoSvg = k => A.pic ? A.pic(k) : '';
 
+/* ---------------- mundo 3D ---------------- */
+let W = null, wLoading = false;
+const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+function shell() { if ($('gpanel')) return; $('gameV').innerHTML = '<div id="world" class="world hide"><div id="worldCv"></div><div class="whud"><span class="pill"><span class="coin"></span><b id="wCoins">0</b></span><button class="pill" id="wFriends">Jogar com amigos</button><button class="pill" id="wList">Lista</button></div><div class="whint" id="whint">Toque no chão pra andar. Toque num personagem pra conversar.</div><div id="worldUI"></div></div><div id="gpanel"></div>'; }
+function panel() { shell(); $('world').classList.add('hide'); const p = $('gpanel'); p.classList.remove('hide'); return p; }
+function world() {
+  shell(); $('gpanel').classList.add('hide'); $('world').classList.remove('hide'); $('wCoins').textContent = S().coins;
+  $('wFriends').onclick = () => live(null); $('wList').onclick = () => listHome();
+  if (W) { W.refresh(); return; }
+  if (wLoading) return; wLoading = true;
+  import('./cidade.js').then(m => {
+    W = m.init($('worldCv'), {scenarios: SC, getAv: () => avCfg(S().av), onTalk: c => { $('whint').classList.add('hide'); solo(c, true); }});
+    Object.keys(S().conv || {}).forEach(id => W.setDone(id)); A.W = W;
+  }).catch(() => { wLoading = false; listHome(); A.toast('Não consegui abrir a cidade 3D. Mostrando a lista.'); });
+}
+
 /* ---------------- tela inicial do jogo ---------------- */
-function home() {
+function home() { ensure(); stopLive(); G = null; if (gl) world(); else listHome(); }
+function listHome() {
   ensure(); stopLive(); G = null;
-  $('gameV').innerHTML = `<div class="ghead"><h2>Conversar</h2><p class="soft">Fale com personagens ou jogue com amigos. O mediador sugere frases e corrige no caminho.</p></div>
+  panel().innerHTML = `<div class="ghead"><h2>Conversar</h2><p class="soft">Fale com personagens ou jogue com amigos. O mediador sugere frases e corrige no caminho.</p></div>
   <div class="live"><div><b>Jogar com amigos</b><span>Cada um no seu celular, mesma sala</span></div><button class="btn" id="mk">Criar sala</button><div class="join"><input id="jc" maxlength="4" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="btn" id="jn">Entrar</button></div></div>
-  <h3 class="sub">Treinar sozinho</h3>
+  ${gl ? '<button class="btn ghost" id="toCity">Voltar pra cidade</button>' : ''}<h3 class="sub">Treinar sozinho</h3>
   <div class="scs">${SC.map(c => `<button class="sc" data-id="${c.id}" style="--img:url(cenas/${c.id}.webp)">${avatar(c.av, 'scav')}<div><b>${esc(c.t)}</b><span>${esc(c.nome)} · até 30 moedas</span></div>${icoSvg(c.ico)}</button>`).join('')}</div>`;
-  $('gameV').querySelector('.scs').onclick = e => { const b = e.target.closest('.sc'); if (b) solo(SC.find(c => c.id === b.dataset.id)); };
-  $('mk').onclick = () => live(null);
+  panel().querySelector('.scs').onclick = e => { const b = e.target.closest('.sc'); if (b) solo(SC.find(c => c.id === b.dataset.id)); };
+  $('mk').onclick = () => live(null); if ($('toCity')) $('toCity').onclick = () => world();
   $('jn').onclick = () => { const c = $('jc').value.trim().toUpperCase(); if (!/^[A-Z]{4}$/.test(c)) { A.toast('O código tem 4 letras.'); return; } live(c); };
 }
 
 /* ---------------- chat (compartilhado) ---------------- */
 function chatShell(title, sub, goals) {
-  $('gameV').innerHTML = `<div class="chat"><div class="ctop"><button class="x" id="cx" aria-label="Sair">×</button><div><b>${esc(title)}</b><span id="csub">${sub}</span></div><button class="end" id="cend">Encerrar</button></div>
+  panel().innerHTML = `<div class="chat"><div class="ctop"><button class="x" id="cx" aria-label="Sair">×</button><div><b>${esc(title)}</b><span id="csub">${sub}</span></div><button class="end" id="cend">Encerrar</button></div>
   <div class="goals" id="goals">${goals}</div><div class="msgs" id="msgs"></div><div class="tips hide" id="tips"></div>
   <div class="cin"><button class="help" id="help">Me ajuda</button><textarea id="cinp" rows="1" placeholder="Fale ou escreva em inglês" autocapitalize="off" autocomplete="off"></textarea><button class="cmic" id="cmic" aria-label="Falar"><svg viewBox="0 0 24 24"><path fill="#fff" d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1a7 7 0 0 0 6-6.9z"/></svg></button><button class="csend" id="csend" aria-label="Enviar">➤</button></div></div>`;
   const inp = $('cinp'); inp.oninput = () => { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 110) + 'px'; };
@@ -179,9 +197,9 @@ let mid = 0;
 
 /* ---------------- modo solo ---------------- */
 let G = null;
-function solo(c) {
-  G = {c, hist: [], done: new Set(), turns: 0, busy: false, sug: null, pt: null};
-  $('gameV').innerHTML = `<div class="scene"><div class="sfill" style="background-image:url(cenas/${c.id}.webp)"><div class="stop"><button class="x" id="cx" aria-label="Sair">×</button><div class="sbar"><i id="sbar"></i></div><button class="end" id="cend">Encerrar</button></div>
+function solo(c, inWorld) {
+  G = {c, hist: [], done: new Set(), turns: 0, busy: false, sug: null, pt: null, world: !!inWorld};
+  (inWorld ? $('worldUI') : panel()).innerHTML = `<div class="scene${inWorld ? ' inworld' : ''}"><div class="sfill" ${inWorld ? '' : `style="background-image:url(cenas/${c.id}.webp)"`}><div class="stop"><button class="x" id="cx" aria-label="Sair">×</button><div class="sbar"><i id="sbar"></i></div><button class="end" id="cend">Encerrar</button></div>
   <div class="goals" id="goals">${goalsHtml(c.objEu, G.done)}</div></div>
   <div class="dlg"><span class="tag">${esc(c.nome)}</span><div id="said"></div><p class="line" id="line"></p><p class="lpt" id="lpt"></p><div class="lbt"><button id="lsay">Ouvir de novo</button><button id="lslow">Devagar</button><button id="lpb">Tradução</button></div>
   <div class="ops" id="ops"></div>
@@ -189,13 +207,14 @@ function solo(c) {
   const inp = $('cinp'); inp.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); soloSend(); } };
   $('cmic').onclick = () => mic($('cmic'), inp, soloSend);
   $('csend').onclick = () => soloSend();
-  $('cx').onclick = home; $('cend').onclick = soloEnd;
+  $('cx').onclick = soloExit; $('cend').onclick = soloEnd;
   $('lsay').onclick = () => speak($('line').textContent, c.nome);
   $('lslow').onclick = () => { speak($('line').textContent, c.nome); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance($('line').textContent); u.lang = 'en-US'; u.rate = .7; speechSynthesis.speak(u); } catch (e) {} };
   $('lpb').onclick = () => $('lpt').classList.toggle('show');
   $('ops').onclick = e => { const b = e.target.closest('button'); if (b && !G.busy) soloSend(G.sug[+b.dataset.i]); };
   soloTurn();
 }
+function soloExit() { const w = G && G.world; if (w) { $('worldUI').innerHTML = ''; W && W.endTalk(); speechSynthesis.cancel(); G = null; } else home(); }
 function dots(on) { const l = $('line'); if (on) { l.innerHTML = '<span class="typing"><i></i><i></i><i></i></span>'; $('lpt').textContent = ''; $('ops').innerHTML = ''; } }
 async function soloTurn() {
   G.busy = true; dots(true);
@@ -205,6 +224,7 @@ async function soloTurn() {
     const c = r.correction && last && last.q === 'eu' ? r.correction : null;
     $('said').innerHTML = last && last.q === 'eu' ? `<div class="saidl${c ? ' bad' : ''}"><b>Tu:</b> ${esc(last.t)}${c ? `<div class="corr"><b>Melhor assim:</b> ${esc(c.better)}<br><span>${esc(c.why_pt || '')}</span></div>` : ' <span class="okk">✓</span>'}</div>` : '';
     const t = r.reply || '...'; G.hist.push({q: 'ia', t});
+    if (W && G.world && last && last.q === 'eu') W.react(!c);
     $('line').textContent = t; $('lpt').textContent = r.reply_pt || ''; $('lpt').classList.remove('show');
     speak(t, G.c.nome);
     G.sug = (r.suggestions || []).slice(0, 3); G.pt = r.suggestions_pt || [];
@@ -218,7 +238,7 @@ async function soloTurn() {
 function soloSend(txt) {
   if (!G || G.busy) return; const inp = $('cinp'), t = (typeof txt === 'string' ? txt : inp.value).trim(); if (!t) return;
   if (recOn && rec) rec.stop();
-  inp.value = ''; G.hist.push({q: 'eu', t}); G.turns++;
+  inp.value = ''; G.hist.push({q: 'eu', t}); G.turns++; if (W && G.world) W.talk('me', true, 1.6);
   $('said').innerHTML = `<div class="saidl"><b>Tu:</b> ${esc(t)}</div>`;
   if (G.turns >= 14) { soloEnd(); return; }
   soloTurn();
@@ -230,15 +250,17 @@ async function soloEnd() {
   try { r = await ia({modo: 'fim', cenario: G.c, hist: G.hist}); } catch (e) {}
   const sc = Math.max(0, Math.min(100, +r.score || 0)), coins = 10 + Math.round(sc / 5) + G.done.size * 2;
   A.addCoins(Math.min(coins, 38)); A.markDay && A.markDay();
-  result(`${sc}`, 'pontos', coins, r.feedback_pt, r.focus_pt, r.practice, () => solo(G.c));
+  const s0 = S(); s0.conv = s0.conv || {}; s0.conv[G.c.id] = Math.max(s0.conv[G.c.id] || 0, sc); A.save(); W && W.setDone(G.c.id);
+  const cc = G.c, wd = G.world;
+  result(`${sc}`, 'pontos', coins, r.feedback_pt, r.focus_pt, r.practice, () => solo(cc, wd), wd);
 }
-function result(big, label, coins, fb, focus, practice, again) {
-  $('gameV').innerHTML = `<div class="res">${avatar(S().av, 'big')}<h2>${esc(big)} <small>${label}</small></h2><p class="coinBig">+${coins} <span class="coin"></span></p>
+function result(big, label, coins, fb, focus, practice, again, inWorld) {
+  (inWorld ? $('worldUI') : panel()).innerHTML = `<div class="res${inWorld ? ' inworld' : ''}">${avatar(S().av, 'big')}<h2>${esc(big)} <small>${label}</small></h2><p class="coinBig">+${coins} <span class="coin"></span></p>
   ${fb ? `<p>${esc(fb)}</p>` : ''}${focus ? `<p class="soft"><b>Pra treinar:</b> ${esc(focus)}</p>` : ''}
   ${(practice || []).length ? `<div class="prac">${practice.map(p => `<button>${esc(p)}</button>`).join('')}</div>` : ''}
-  <button class="btn" id="again">Jogar de novo</button><button class="btn ghost" id="back">Voltar</button></div>`;
-  $('again').onclick = again; $('back').onclick = home;
-  const pr = $('gameV').querySelector('.prac'); if (pr) pr.onclick = e => { const b = e.target.closest('button'); if (b) speak(b.textContent); };
+  <button class="btn" id="again">Jogar de novo</button><button class="btn ghost" id="back">${inWorld ? 'Continuar explorando' : 'Voltar'}</button></div>`;
+  $('again').onclick = again; $('back').onclick = inWorld ? () => { $('worldUI').innerHTML = ''; W && W.endTalk(); G = null; } : home;
+  const pr = (inWorld ? $('worldUI') : panel()).querySelector('.prac'); if (pr) pr.onclick = e => { const b = e.target.closest('button'); if (b) speak(b.textContent); };
   A.beep && A.beep(true);
 }
 
@@ -266,18 +288,18 @@ async function live(code) {
     .subscribe(async st => { if (st === 'SUBSCRIBED') await ch.track(me); else if (st === 'CHANNEL_ERROR' || st === 'TIMED_OUT') A.toast('Não consegui conectar na sala.'); });
 }
 function askName() { return new Promise(ok => {
-  $('gameV').innerHTML = `<div class="ghead"><h2>Como teus amigos vão te ver?</h2><input id="nm" class="field" maxlength="16" placeholder="Teu nome"><button class="btn" id="nmok">Continuar</button><button class="btn ghost" id="nmno">Voltar</button></div>`;
+  panel().innerHTML = `<div class="ghead"><h2>Como teus amigos vão te ver?</h2><input id="nm" class="field" maxlength="16" placeholder="Teu nome"><button class="btn" id="nmok">Continuar</button><button class="btn ghost" id="nmno">Voltar</button></div>`;
   $('nmok').onclick = () => { const v = $('nm').value.trim(); if (v) ok(v); }; $('nmno').onclick = () => { home(); ok(null); }; $('nm').focus(); }); }
 function lobby() {
   if (!L) return; const n = L.players.length;
-  $('gameV').innerHTML = `<div class="lobby"><button class="x" id="lx" aria-label="Sair">×</button><p class="soft">Código da sala</p><p class="code">${L.code}</p><button class="btn ghost" id="cp">Copiar código</button>
+  panel().innerHTML = `<div class="lobby"><button class="x" id="lx" aria-label="Sair">×</button><p class="soft">Código da sala</p><p class="code">${L.code}</p><button class="btn ghost" id="cp">Copiar código</button>
   <div class="pls">${L.players.map(p => `<div>${avatar(p.av, 'scav')}<b>${esc(p.name)}</b></div>`).join('') || '<p class="soft">Conectando...</p>'}</div>
   <h3 class="sub">Situação</h3><div class="scs mini">${SC.map(c => `<button class="sc${c.id === L.sc.id ? ' on' : ''}" data-id="${c.id}" ${L.host ? '' : 'disabled'}>${icoSvg(c.ico)}<div><b>${esc(c.t)}</b><span>${esc(c.eu.replace(/^(the|an?) /, ''))} × ${esc(c.nome)}</span></div></button>`).join('')}</div>
   ${L.host ? `<button class="btn" id="go2" ${n < 2 ? 'disabled' : ''}>${n < 2 ? 'Esperando mais alguém...' : 'Começar com ' + n + ' jogadores'}</button>` : '<p class="soft">Esperando quem criou a sala começar.</p>'}</div>`;
   $('lx').onclick = home;
   $('cp').onclick = () => navigator.clipboard.writeText(L.code).then(() => A.toast('Código copiado.')).catch(() => {});
   if (L.host) {
-    $('gameV').querySelector('.scs').onclick = e => { const b = e.target.closest('.sc'); if (b) L.ch.send({type: 'broadcast', event: 'sc', payload: {sc: b.dataset.id}}); };
+    panel().querySelector('.scs').onclick = e => { const b = e.target.closest('.sc'); if (b) L.ch.send({type: 'broadcast', event: 'sc', payload: {sc: b.dataset.id}}); };
     const g = $('go2'); if (g) g.onclick = () => { const roles = {}; L.players.forEach((p, i) => roles[p.id] = i % 2 ? 'B' : 'A'); L.ch.send({type: 'broadcast', event: 'start', payload: {sc: L.sc.id, roles}}); };
   }
 }
@@ -334,7 +356,7 @@ function liveEnd() {
 function tab(t) {
   ['home', 'gameV', 'shopV'].forEach(id => $(id).classList.toggle('hide', id !== (t === 'trilha' ? 'home' : t === 'conversa' ? 'gameV' : 'shopV')));
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  if (t === 'conversa' && !G && !L) home();
+  if (t === 'conversa' && !G && !L) home(); else if (t === 'conversa' && W && $('world') && !$('world').classList.contains('hide')) W.refresh();
   if (t === 'loja') shop();
   if (t !== 'conversa') { speechSynthesis && speechSynthesis.cancel(); }
   scrollTo(0, 0);
@@ -342,5 +364,5 @@ function tab(t) {
 $('nav').onclick = e => { const b = e.target.closest('button'); if (b) tab(b.dataset.t); };
 $('miniAv') && ($('miniAv').onclick = () => tab('loja'));
 A.onSync = hud;
-hud(); home();
+hud(); shell();
 })();

@@ -144,6 +144,15 @@ body{padding-bottom:76px}
 .ops b{font-size:16px}.ops span{font-size:13px;font-style:italic;color:#7a6a58}.ops button:active{background:#f3eadb}
 .dlg .cin{border:0;padding:10px 0 0}.dlg textarea{background:#fff;border-color:#eadfcd;color:#2b2118}
 .sc{position:relative;overflow:hidden}.sc::before{content:"";position:absolute;inset:0;background:var(--img) center 35%/cover;opacity:.18;pointer-events:none}
+.world{position:fixed;left:0;right:0;top:0;bottom:calc(64px + env(safe-area-inset-bottom));z-index:5;overflow:hidden}
+#worldCv{position:absolute;inset:0}#worldCv canvas{display:block;width:100%;height:100%;touch-action:none}
+.whud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.pill{pointer-events:auto;display:flex;align-items:center;gap:4px;background:#fffaf0;color:#2b2118;border-radius:20px;padding:8px 14px;font-weight:900;font-size:14px;box-shadow:0 3px 0 #0003;min-height:40px}
+.whint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:#1d2b33e6;color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;text-align:center;width:max-content;max-width:90%;pointer-events:none}
+.scene.inworld{position:absolute;background:transparent;pointer-events:none;z-index:6}.scene.inworld .sfill{background:none}
+.scene.inworld .stop,.scene.inworld .dlg{pointer-events:auto}.scene.inworld .goals{display:none}.scene.inworld .dlg{max-height:58%}
+.res.inworld{position:absolute;inset:auto 8px 8px;background:#fffaf0;color:#2b2118;border-radius:22px;padding:16px;z-index:6;box-shadow:0 6px 0 #0003;max-height:80%;overflow-y:auto}
+.res.inworld .big{width:90px;height:90px}
 .res{text-align:center;display:grid;justify-items:center;gap:6px;padding-top:20px}.res h2{font-size:44px;margin:6px 0 0;color:var(--sun)}.res h2 small{font-size:18px;color:var(--soft)}
 .big{width:140px;height:140px}.coinBig{font-size:24px;font-weight:900;margin:4px 0}
 .prac{display:grid;gap:8px;width:100%}.prac button{padding:10px;border:2px solid var(--line);border-radius:14px}
