@@ -174,7 +174,7 @@ function world() {
 function home() { ensure(); stopLive(); G = null; if (gl) world(); else listHome(); }
 function listHome() {
   ensure(); stopLive(); G = null;
-  panel().innerHTML = `<div class="ghead"><h2>Conversar</h2><p class="soft">Fale com personagens ou jogue com amigos. O mediador sugere frases e corrige no caminho.</p></div>
+  panel().innerHTML = `<div class="ghead ghero"><img src="arte/rapaz.webp" alt=""><div><h2>Conversar</h2><p class="soft">Fale com personagens ou jogue com amigos. O mediador sugere frases e corrige no caminho.</p></div></div>
   <div class="live"><div><b>Jogar com amigos</b><span>Cada um no seu celular, mesma sala</span></div><button class="btn" id="mk">Criar sala</button><div class="join"><input id="jc" maxlength="4" placeholder="CÓDIGO" autocapitalize="characters" autocomplete="off"><button class="btn" id="jn">Entrar</button></div></div>
   ${gl ? '<button class="btn ghost" id="toCity">Voltar pra cidade</button>' : ''}<h3 class="sub">Treinar sozinho</h3>
   <div class="scs">${SC.map(c => `<button class="sc" data-id="${c.id}" style="--img:url(cenas/${c.id}.webp)">${avatar(c.av, 'scav')}<div><b>${esc(c.t)}</b><span>${esc(c.nome)} · até 30 moedas</span></div>${icoSvg(c.ico)}</button>`).join('')}</div>`;

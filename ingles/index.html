@@ -6,18 +6,19 @@
 <title>Inglês do Kleber</title>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#0a8f87">
+<meta name="theme-color" content="#c65a3a">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Inglês">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a1f);--ink:light-dark(#1d2b33,#eef4f6);--soft:light-dark(#6b7c86,#9fb2bb);--line:light-dark(#e3e9ec,#25343b);--card:light-dark(#f4f8f9,#16252b);--brand:#0a8f87;--brand2:#06706a;--sun:#ffb020;--ok:#2fb344;--okbg:light-dark(#dff6e3,#123320);--bad:#e5484d;--badbg:light-dark(#fde3e3,#3a1719)}
+:root{color-scheme:light dark;--bg:light-dark(#fbf3e6,#1d1814);--ink:light-dark(#2e2219,#f5ebdd);--soft:light-dark(#8a7462,#b9a796);--line:light-dark(#ecdcc6,#3a2f27);--card:light-dark(#f5e6cf,#2a221c);--brand:#c65a3a;--brand2:#9c4229;--sun:#e8a93a;--olive:#6f8f3a;--navy:#2f4a6b;--ok:#5f9a3a;--okbg:light-dark(#e6f0d6,#23301a);--bad:#d64545;--badbg:light-dark(#fbe0d9,#3a1c17)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+h1,h2,h3,.q,.code,.coinBig,.res h2,.end h2,.unit h2{font-family:Fredoka,Nunito,sans-serif;letter-spacing:.2px}
 body{margin:0;background:var(--bg);color:var(--ink);font:700 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
@@ -40,6 +41,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .stat svg{width:22px;height:22px}
 .goal{margin:16px 0;padding:14px 16px;border:2px solid var(--line);border-radius:18px;display:grid;gap:8px}
 .goal b{font-size:15px}
+.hero{position:relative;margin:14px 0 0;border-radius:22px;overflow:hidden;aspect-ratio:16/8;box-shadow:0 4px 0 var(--line)}
+.hero img{width:100%;height:100%;object-fit:cover;display:block}
+.hero div{position:absolute;left:0;right:0;bottom:0;padding:34px 16px 12px;background:linear-gradient(transparent,#2e2219d9);color:#fff;display:grid}
+.hero b{font:600 24px Fredoka,Nunito,sans-serif}.hero span{font-size:14px;opacity:.92}
 .rem{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px 14px;border:2px solid var(--line);border-radius:18px}
 .rem svg{width:30px;height:30px;flex:none}.rem div{flex:1;display:grid}.rem b{font-size:15px}.rem span{font-size:13px;color:var(--soft)}
 .rem select{font:800 16px Nunito,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 6px;min-height:44px}
@@ -72,6 +77,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
     </div>
   </div>
   <div class="rem"><svg viewBox="0 0 24 24"><path fill="#ffb020" d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg><div><b>Lembrete diário</b><span id="remTxt">Desligado</span></div><select id="remH" aria-label="Horário do lembrete"></select><button id="remBtn">Ativar</button></div>
+  <div class="hero"><img src="arte/cidade.webp" alt=""><div><b>Bora praticar?</b><span>Cada lição dá moedas pra tua cidade e teu avatar.</span></div></div>
   <div class="goal"><b id="goalTxt">Meta do dia: 0 de 30 XP</b><div class="bar"><i id="goalBar" style="width:0"></i></div></div>
   <div id="units"></div>
   <p class="foot">Três fases, 12 unidades e 36 lições até o B1. Teu progresso fica salvo.</p>
@@ -88,13 +94,14 @@ body{padding-bottom:76px}
 #miniAv{padding:0}.mini{width:34px;height:34px;display:block}
 .view{max-width:600px;margin:0 auto;padding:12px 16px 24px}
 .soft{color:var(--soft);font-size:15px;margin:4px 0}
-.ghead h2{margin:8px 0 2px;font-size:26px}.sub{margin:22px 0 10px;font-size:18px}
+.ghead h2{margin:8px 0 2px;font-size:26px}
+.ghero{display:flex;gap:12px;align-items:flex-end;background:linear-gradient(#f6d9ae,#fbf3e6);border-radius:22px;padding:12px 14px 0;margin-top:8px;overflow:hidden}.ghero img{width:120px;flex:none;align-self:flex-end;border-radius:14px 14px 0 0}.ghero div{padding-bottom:12px}.sub{margin:22px 0 10px;font-size:18px}
 .field{width:100%;font:800 18px Nunito,sans-serif;padding:14px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);margin:14px 0}
-.live{margin-top:14px;padding:16px;border-radius:20px;background:linear-gradient(135deg,#0a8f87,#3b6fe0);color:#fff;display:grid;gap:10px}
+.live{margin-top:14px;padding:16px;border-radius:20px;background:linear-gradient(135deg,#c65a3a,#d9902a);color:#fff;display:grid;gap:10px}
 .live b{font-size:19px;display:block}.live span{opacity:.9;font-size:14px}
-.live .btn{background:#ffb020;color:#3a2600;box-shadow:0 4px 0 #c98400}
+.live .btn{background:#2f4a6b;color:#fff;box-shadow:0 4px 0 #22374f}
 .join{display:flex;gap:8px}.join input{flex:1;font:900 20px Nunito,sans-serif;letter-spacing:4px;text-align:center;border:0;border-radius:14px;padding:0 10px;min-height:50px;text-transform:uppercase}
-.join .btn{width:auto;padding:0 18px;background:#fff;color:#0a8f87;box-shadow:0 4px 0 #0002}
+.join .btn{width:auto;padding:0 18px;background:#fff;color:#c65a3a;box-shadow:0 4px 0 #0002}
 .scs{display:grid;gap:10px}.sc{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:18px;box-shadow:0 3px 0 var(--line)}
 .sc>div{flex:1;display:grid}.sc b{font-size:17px}.sc span{font-size:13px;color:var(--soft)}.sc>svg:last-child{width:34px;height:34px}
 .sc.on{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 10%,transparent)}.sc[disabled]{opacity:1;cursor:default}
@@ -206,11 +213,11 @@ textarea{width:100%;min-height:110px;font:700 17px/1.4 Nunito,system-ui,sans-ser
 .tip{background:var(--card);border-radius:18px;padding:18px;font-size:17px;font-weight:700;border-left:6px solid var(--sun)}
 .tip h3{margin:0 0 8px;font-size:22px;font-weight:900}
 .words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
-.word{display:grid;justify-items:center;gap:2px;padding:12px 8px;border:2px solid var(--line);border-radius:16px;box-shadow:0 3px 0 var(--line);background:light-dark(#fff,#f4f8f9);color:#1d2b33}
+.word{display:grid;justify-items:center;gap:2px;padding:12px 8px;border:2px solid var(--line);border-radius:16px;box-shadow:0 3px 0 var(--line);background:light-dark(#fffaf2,#f5e6cf);color:#2e2219}
 .word svg,.pic svg{width:64px;height:64px}.word b{font-size:18px}.word span{font-size:14px;color:#6b7c86}
 .pics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.opt.pic{display:grid;justify-items:center;gap:6px;text-align:center;padding:16px 8px;background:light-dark(#fff,#f4f8f9);color:#1d2b33}
-.opt.pic.sel{background:#d8f1ef;color:#06706a}
+.opt.pic{display:grid;justify-items:center;gap:6px;text-align:center;padding:16px 8px;background:light-dark(#fffaf2,#f5e6cf);color:#2e2219}
+.opt.pic.sel{background:#fbe0d0;color:#9c4229}
 .lf{border-top:2px solid var(--line);padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
 .lf>div{max-width:640px;margin:0 auto;display:grid;gap:8px}
 .lf.ok{background:var(--okbg);border-color:transparent}.lf.bad{background:var(--badbg);border-color:transparent}
@@ -220,7 +227,8 @@ textarea{width:100%;min-height:110px;font:700 17px/1.4 Nunito,system-ui,sans-ser
 .lf.ok .btn{background:var(--ok);box-shadow:0 4px 0 #23863a}
 .lf.bad .btn{background:var(--bad);box-shadow:0 4px 0 #a32a2e}
 .end{text-align:center;padding-top:30px}
-.end h2{font-size:30px;margin:10px 0;color:var(--sun)}
+.end h2{font-size:30px;margin:10px 0;color:var(--brand)}
+.endart{height:200px;border-radius:24px;object-fit:cover;width:150px;box-shadow:0 4px 0 var(--line)}
 .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
 .cards div{border:2px solid var(--line);border-radius:16px;padding:14px}
 .cards b{display:block;font-size:28px}
@@ -260,7 +268,7 @@ textarea{width:100%;min-height:110px;font:700 17px/1.4 Nunito,system-ui,sans-ser
 
 <script>
 {
-const COLORS=[['#0a8f87','#06706a'],['#3b6fe0','#2a52ad'],['#d9467a','#a8305c'],['#7a4fd6','#5b38a6']];
+const COLORS=[['#c65a3a','#9c4229'],['#6f8f3a','#55702b'],['#2f4a6b','#22374f'],['#d9902a','#a96d18']];
 const U=[
 {t:'Quem sou eu',s:'Unidade 1 · ser e estar, artigos',L:[
  {n:'Apresentação',tip:'Em inglês, profissão vem com a ou an: I\'m an architect. Use an antes de som de vogal (an architect, an engineer) e a antes de consoante (a designer). I\'m é o jeito curto de I am.',
@@ -551,7 +559,7 @@ function finish(){const total=Q.filter(x=>x.t!=='tip').length-wrongs.size,acc=Ma
   if(S.last!==today()){S.streak=S.last===yest()?S.streak+1:1;S.last=today()}
   if(S.coins==null)S.coins=S.xp;S.xp+=xp;S.coins+=xp;S.dXp+=xp;S.done[L.id]=Math.max(S.done[L.id]||0,acc||1);save();window.APP&&APP.onSync&&APP.onSync();
   state='end';foot('');$('lBar').style.width='100%';$('skip').classList.add('hide');
-  $('lb').innerHTML=`<div class="end"><svg viewBox="0 0 24 24" width="90" height="90"><path fill="#ffb020" d="m12 2 3 7 7 .6-5.3 4.6L18.4 22 12 18l-6.4 4 1.7-7.8L2 9.6 9 9z"/></svg><h2>${perfect?'Lição perfeita!':'Lição concluída!'}</h2><p>${esc(L.n)}</p>
+  $('lb').innerHTML=`<div class="end"><img src="arte/moca.webp" alt="" class="endart"><h2>${perfect?'Lição perfeita!':'Lição concluída!'}</h2><p>${esc(L.n)}</p>
   <div class="cards"><div>Moedas<b style="color:var(--sun)">+${xp}</b></div><div>Acertos de primeira<b style="color:var(--ok)">${acc}%</b></div></div>
   <p>Ofensiva: ${S.streak} ${S.streak===1?'dia':'dias'}</p></div>`;
   const go=$('go');go.textContent='Continuar';go.disabled=false;beep(true)}
