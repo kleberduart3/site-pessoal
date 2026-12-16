@@ -40,18 +40,50 @@ const IT = [ // id, slot, nome, preço, svg (S = pele)
  ['rolo','acc','Rolo de planta',60,'<rect x="76" y="92" width="34" height="11" rx="5" fill="#3b6fe0" transform="rotate(-30 93 97)"/><ellipse cx="106" cy="88" rx="3" ry="5" fill="#7fa6ff" transform="rotate(-30 106 88)"/>'],
  ['notebook','acc','Notebook',90,'<rect x="38" y="100" width="44" height="16" rx="2" fill="#4b5a63"/><rect x="32" y="114" width="56" height="5" rx="2" fill="#9fb2bb"/><circle cx="60" cy="108" r="3" fill="#cfd8dc"/>'],
  ['trofeu','acc','Troféu',300,'<path d="M84 90H104V98A10 10 0 0 1 84 98Z" fill="#ffc83d"/><rect x="91" y="106" width="6" height="6" fill="#ffc83d"/><rect x="86" y="112" width="16" height="5" rx="2" fill="#c98a00"/>'],
+ ['m','body','Masculino',0,''],
+ ['f','body','Feminino',0,''],
+ ['baguncado','hair','Bagunçado',30,`<path d="M37 46C34 18 86 18 83 46L78 30L72 38L66 24L58 34L52 22L46 36L40 30Z" fill="${HC}"/>`],
+ ['bob','hair','Chanel',50,`<path d="M35 64C30 20 90 20 85 64L76 64L78 42C70 34 50 34 42 42L44 64Z" fill="${HC}"/>`],
+ ['coque','hair','Coque',50,`<circle cx="60" cy="20" r="10" fill="${HC}"/><path d="M38 46C37 22 83 22 82 46C79 34 68 30 60 30C51 30 41 34 38 46Z" fill="${HC}"/>`],
+ ['barbinha','face','Barba rala',30,`<path d="M42 56C44 72 76 72 78 56C74 66 68 68 60 68C52 68 46 66 42 56Z" fill="${HC}" opacity=".55"/>`],
+ ['moletom','shirt','Moletom',40,'<path d="M18 120C20 92 38 80 60 80C82 80 100 92 102 120Z" fill="#6f8f4f"/><path d="M60 84V100" stroke="#fff" stroke-width="2"/>'],
+ ['jaqueta','shirt','Jaqueta com capuz',70,'<path d="M18 120C20 92 38 80 60 80C82 80 100 92 102 120Z" fill="#5f7346"/><path d="M52 81L60 120L68 81Z" fill="#9aa0a6"/>'],
+ ['jeans','shirt','Jaqueta jeans',80,'<path d="M18 120C20 92 38 80 60 80C82 80 100 92 102 120Z" fill="#5f86b0"/><path d="M52 81L60 120L68 81Z" fill="#ece4d4"/>'],
+ ['suéter','shirt','Suéter tricô',60,'<path d="M18 120C20 92 38 80 60 80C82 80 100 92 102 120Z" fill="#e9dfc9"/><path d="M48 88V120M60 86V120M72 88V120" stroke="#d2c6ab" stroke-width="3"/>'],
+ ['cardigan','shirt','Cardigã',70,'<path d="M18 120C20 92 38 80 60 80C82 80 100 92 102 120Z" fill="#6f9180"/><path d="M52 81L60 120L68 81Z" fill="#efe3c8"/>'],
+ ['colete_la','shirt','Colete de lã',70,'<path d="M18 120C20 92 38 80 60 80C82 80 100 92 102 120Z" fill="#7d6a3a"/><path d="M52 81L60 120L68 81Z" fill="#efe6d2"/>'],
+ ['puffer','shirt','Colete acolchoado',90,'<path d="M18 120C20 92 38 80 60 80C82 80 100 92 102 120Z" fill="#d9692e"/><path d="M26 100H94M22 112H98" stroke="#b5551f" stroke-width="3"/>'],
+ ['parka','shirt','Parka',100,'<path d="M18 120C20 92 38 80 60 80C82 80 100 92 102 120Z" fill="#6b8a3a"/><path d="M52 81L60 120L68 81Z" fill="#a8432c"/>'],
+ ['sobretudo','shirt','Sobretudo',130,'<path d="M18 120C20 92 38 80 60 80C82 80 100 92 102 120Z" fill="#c8ad80"/><path d="M52 81L60 120L68 81Z" fill="#2b2f36"/>'],
+ ['capa','shirt','Capa de chuva',110,'<path d="M18 120C20 92 38 80 60 80C82 80 100 92 102 120Z" fill="#e8c43a"/><path d="M60 82V120" stroke="#b8961f" stroke-width="2"/>'],
+ ['avental','shirt','Avental de barista',90,'<path d="M18 120C20 92 38 80 60 80C82 80 100 92 102 120Z" fill="#d8d2c6"/><rect x="44" y="88" width="32" height="32" fill="#6b4a35"/>'],
+ ['calca','bottom','Calça jeans',0,''],
+ ['bermuda','bottom','Bermuda',30,''],
+ ['saia','bottom','Saia pregueada',50,''],
+ ['tenis','shoes','Tênis claro',0,''],
+ ['escuro','shoes','Tênis escuro',20,''],
+ ['bota','shoes','Bota',60,''],
+ ['gorro','hat','Gorro',40,'<path d="M37 42C37 14 83 14 83 42Z" fill="#4f6b3a"/><rect x="35" y="36" width="50" height="8" rx="3" fill="#3f5a2e"/>'],
+ ['boina','hat','Boina',60,'<path d="M36 36C38 20 82 20 86 34L94 38L36 40Z" fill="#6b6a66"/>'],
+ ['quadrado','glasses','Óculos quadrados',50,'<g fill="none" stroke="#1d2b33" stroke-width="2.5"><rect x="43" y="42" width="14" height="11" rx="2"/><rect x="63" y="42" width="14" height="11" rx="2"/><path d="M57 47H63"/></g>'],
+ ['mochila','acc','Mochila',60,'<path d="M30 92C32 84 38 82 42 84L42 120H30Z" fill="#e0a83a"/>'],
+ ['ecobag','acc','Ecobag',30,'<rect x="82" y="96" width="24" height="22" rx="2" fill="#ece4d2"/><path d="M86 96L92 82M102 96L96 82" stroke="#d6ccb6" stroke-width="2"/>'],
+ ['cachecol','acc','Cachecol',40,'<path d="M44 78H76V86H44ZM48 86H58V110H48Z" fill="#4f7a3a"/>'],
+ ['fones','acc','Fones de ouvido',50,'<path d="M42 82A18 10 0 0 0 78 82" stroke="#3a3d42" stroke-width="4" fill="none"/><circle cx="42" cy="82" r="5" fill="#2b2d31"/><circle cx="78" cy="82" r="5" fill="#2b2d31"/>'],
+ ['skate','acc','Skate',80,'<rect x="96" y="70" width="10" height="48" rx="5" fill="#2b2d31"/><rect x="97" y="72" width="8" height="44" rx="4" fill="#c65a3a"/>'],
  ['escritorio','bg','Escritório',0,'<rect width="120" height="120" fill="#e8f1f2"/><rect x="8" y="12" width="30" height="34" fill="#bfe6f5" stroke="#fff" stroke-width="3"/><rect x="96" y="70" width="14" height="16" fill="#8b5a2b"/><circle cx="103" cy="62" r="10" fill="#2fb344"/>'],
  ['obra','bg','Canteiro de obra',80,'<rect width="120" height="120" fill="#cdeefa"/><rect y="96" width="120" height="24" fill="#d9b98a"/><path d="M12 96V14H16V96ZM8 16H70V20H8Z" fill="#ffb020"/><path d="M60 20V40" stroke="#1d2b33"/><rect x="54" y="40" width="12" height="7" fill="#9fb2bb"/>'],
  ['aeroporto','bg','Aeroporto',100,'<rect width="120" height="120" fill="#9fd6ff"/><circle cx="20" cy="22" r="8" fill="#fff"/><circle cx="30" cy="22" r="6" fill="#fff"/><path d="M118 26C118 24 116 23 114 23H104L96 12H92L96 23H86L83 19H80L82 26L80 33H83L86 29H96L92 40H96L104 29H114C116 29 118 28 118 26Z" fill="#fff"/>'],
  ['praia','bg','Praia',120,'<rect width="120" height="120" fill="#ffd9a8"/><circle cx="96" cy="24" r="12" fill="#ffb020"/><rect y="70" width="120" height="22" fill="#3fb6e8"/><rect y="92" width="120" height="28" fill="#f4dca5"/>'],
  ['londres','bg','Londres',200,'<rect width="120" height="120" fill="#c9d3d8"/><rect x="8" y="30" width="18" height="90" fill="#8a7356"/><path d="M8 30L17 10L26 30Z" fill="#5d4c38"/><circle cx="17" cy="42" r="6" fill="#fff"/><rect x="96" y="70" width="18" height="30" rx="3" fill="#e5484d"/>'],
  ['novayork','bg','Nova York',250,'<rect width="120" height="120" fill="#ffb38a"/><g fill="#3d4a7a"><rect x="0" y="60" width="16" height="60"/><rect x="18" y="36" width="14" height="84"/><rect x="88" y="48" width="14" height="72"/><rect x="104" y="30" width="16" height="90"/><path d="M25 36L25 18L27 36Z"/></g>']];
-const SLOTS = [['skin','Pele'],['hair','Cabelo'],['face','Rosto'],['shirt','Roupa'],['hat','Chapéu'],['glasses','Óculos'],['acc','Item'],['bg','Fundo']];
-const DEF = {skin:1,hair:'curto',face:'nada',shirt:'camiseta',hat:'semchapeu',glasses:'semoculos',acc:'semitem',bg:'escritorio'};
+const SLOTS = [['body','Corpo'],['skin','Pele'],['hair','Cabelo'],['hairc','Cor do cabelo'],['face','Rosto'],['shirt','Roupa'],['bottom','Calça/saia'],['shoes','Calçado'],['hat','Chapéu'],['glasses','Óculos'],['acc','Item'],['bg','Fundo']];
+const HCOL = ['#1c1410', '#4a2e1e', '#7a4a2a', '#a5532e', '#c9a066', '#bdbcb6'], HNOM = ['Preto', 'Castanho escuro', 'Castanho', 'Ruivo', 'Loiro', 'Grisalho'];
+const DEF = {body:'m',skin:1,hair:'curto',hairc:1,face:'nada',shirt:'camiseta',bottom:'calca',shoes:'tenis',hat:'semchapeu',glasses:'semoculos',acc:'semitem',bg:'escritorio'};
 const itm = id => IT.find(i => i[0] === id);
 const avCfg = c => Object.assign({}, DEF, c || {});
 function avatar(c, cls) {
-  c = avCfg(c); const g = s => (itm(c[s]) || [])[4] || '', sk = SK[c.skin] || SK[1];
+  c = avCfg(c); const hcol = HCOL[c.hairc] || HC, g = s => ((itm(c[s]) || [])[4] || '').split(HC).join(hcol), sk = SK[c.skin] || SK[1];
   return `<svg class="${cls || 'av'}" viewBox="0 0 120 120" aria-hidden="true"><clipPath id="cp"><rect width="120" height="120" rx="20"/></clipPath><g clip-path="url(#cp)">${g('bg')}${g('shirt')}<rect x="52" y="64" width="16" height="18" fill="${sk}"/><circle cx="60" cy="48" r="22" fill="${sk}"/><circle cx="52" cy="48" r="2.6" fill="#1d2b33"/><circle cx="68" cy="48" r="2.6" fill="#1d2b33"/><path d="M53 57Q60 62 67 57" stroke="#1d2b33" stroke-width="2.2" fill="none" stroke-linecap="round"/>${g('face')}${g('hair')}${g('glasses')}${g('hat')}${g('acc')}</g></svg>`;
 }
 A.avatar = avatar;
@@ -72,6 +104,7 @@ function glOK() { try { const c = document.createElement('canvas'); return !!(c.
 function shop() {
   ensure(); const s = S(); shopFrame();
   const list = shopSlot === 'skin' ? SK.map((_, i) => ({id: i, nome: 'Tom ' + (i + 1), p: 0, own: true, on: s.av.skin === i, cfg: Object.assign({}, s.av, {skin: i})}))
+    : shopSlot === 'hairc' ? HCOL.map((_, i) => ({id: i, nome: HNOM[i], p: 0, own: true, on: s.av.hairc === i, cfg: Object.assign({}, s.av, {hairc: i})}))
     : IT.filter(i => i[1] === shopSlot).map(i => ({id: i[0], nome: i[2], p: i[3], own: !i[3] || s.owned.includes(i[0]), on: s.av[shopSlot] === i[0], cfg: Object.assign({}, s.av, {[shopSlot]: i[0]})}));
   const cur = pend ? pend.cfg : s.av;
   if (ST) ST.show(avCfg(cur)); else if ($('stFlat')) $('stFlat').innerHTML = `<div class="shopTop">${avatar(cur, 'big')}</div>`;
@@ -80,7 +113,7 @@ function shop() {
   <div class="slots">${SLOTS.map(([k, n]) => `<button data-s="${k}" class="${k === shopSlot ? 'on' : ''}">${n}</button>`).join('')}</div>
   <div class="items">${list.map(x => `<button class="it${x.on ? ' on' : ''}${pend && String(pend.id) === String(x.id) ? ' try' : ''}" data-i="${x.id}"><span class="th">${ST ? '<i class="sk"></i>' : avatar(x.cfg, 'thumb')}</span><b>${esc(x.nome)}</b><span>${x.on ? 'Usando' : x.own ? 'Usar' : '<span class="coin"></span>' + x.p}</span></button>`).join('')}</div>
   <p class="soft" style="text-align:center;margin-top:14px">Ganhe moedas nas lições e nas conversas.</p>`;
-  if (ST) list.forEach(x => ST.thumb(avCfg(x.cfg)).then(u => { const el = document.querySelector(`.it[data-i="${x.id}"] .th`); if (el) el.innerHTML = `<img src="${u}" alt="">`; }));
+  if (ST) list.forEach(x => ST.thumb(avCfg(x.cfg), shopSlot).then(u => { const el = document.querySelector(`.it[data-i="${x.id}"] .th`); if (el) el.innerHTML = `<img src="${u}" alt="">`; }));
   const v = $('shopV');
   v.querySelector('.slots').onclick = e => { const b = e.target.closest('button'); if (b) { shopSlot = b.dataset.s; pend = null; shop(); } };
   v.querySelector('.items').onclick = e => { const b = e.target.closest('.it'); if (!b) return; const x = list.find(y => String(y.id) === b.dataset.i);

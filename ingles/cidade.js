@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import {GLTFLoader} from './vendor/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from './vendor/meshopt_decoder.module.js';
-import {clone as skClone} from './vendor/utils/SkeletonUtils.js';
+import {makeHuman} from './boneco.js';
 import {EffectComposer} from './vendor/postprocessing/EffectComposer.js';
 import {RenderPass} from './vendor/postprocessing/RenderPass.js';
 import {ShaderPass} from './vendor/postprocessing/ShaderPass.js';
@@ -19,7 +19,7 @@ const TiltShift = {uniforms: {tDiffuse: {value: null}, focus: {value: 0.5}, band
   float g=dot(c.rgb,vec3(.299,.587,.114));c.rgb=mix(vec3(g),c.rgb,1.12);vec2 q=vUv-.5;c.rgb*=1.-dot(q,q)*.55;gl_FragColor=c;}`};
 
 const S = 5, T = 10;
-const SKIN = ['#f6d3b3', '#e9b48a', '#b9784d', '#7c4a2d'];
+const SKIN = ['#f6d3b3', '#efc29c', '#c08458', '#7c4a2d'];
 const SHIRT = {camiseta: '#13a89e', polo: '#e5484d', social: '#8fb3ff', colete: '#ff8a1f', havaiana: '#e0559a', terno: '#2b3440'};
 const mats = {}, mat = c => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({color: c, roughness: 0.85}));
 const mesh = (g, c, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(g, typeof c === 'string' ? mat(c) : c); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; return m; };
@@ -72,41 +72,22 @@ function signMesh(text, bg, w = 6) {
 
 
 /* ---------- recursos compartilhados (cidade e vitrine do avatar) ---------- */
-let G = null, CLIPS = null, loading = null;
+let G = null, loading = null;
 export function loadAssets(onProgress) {
   if (loading) { if (G && onProgress) onProgress(1); return loading; }
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = ['cidade', 'resto', 'rogue', 'knight', 'mage', 'barbarian', 'rogue_hooded']; let done = 0; const g = {};
-  loading = Promise.all(files.map(f => new Promise((ok, no) => loader.load(`3d/${f}.glb`, r => { g[f] = r; onProgress && onProgress(++done / files.length); ok(); }, undefined, no)))).then(() => { G = g; CLIPS = g.rogue.animations; return g; });
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), files = ['cidade', 'resto']; let done = 0; const g = {};
+  loading = Promise.all(files.map(f => new Promise((ok, no) => loader.load(`3d/${f}.glb`, r => { g[f] = r; onProgress && onProgress(++done / files.length); ok(); }, undefined, no)))).then(() => { G = g; return g; });
   loading.catch(() => { loading = null; }); return loading;
 }
-const BASES = {rogue: 'rogue', knight: 'knight', mage: 'mage', barbarian: 'barbarian', hooded: 'rogue_hooded'};
-function attach(head, hand, l) {
-  if (head) {
-    const H = new THREE.Group(); H.position.y = 0.55; head.add(H);
-    const hat = {capacete: () => [mesh(new THREE.SphereGeometry(0.62, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#ffb020', 0, 0.05, 0), cyl(0.74, 0.74, 0.06, '#e09400', 0, 0.07, 0, 18)],
-      bone: () => [mesh(new THREE.SphereGeometry(0.6, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), '#3b6fe0', 0, 0.06, 0), box(0.55, 0.05, 0.45, '#2a52ad', 0, 0.08, 0.6)],
-      panama: () => [cyl(0.42, 0.46, 0.36, '#e8d3a2', 0, 0.32, 0), cyl(0.85, 0.85, 0.05, '#e8d3a2', 0, 0.16, 0, 20), cyl(0.47, 0.47, 0.09, '#1d2b33', 0, 0.2, 0)],
-      coroa: () => [cyl(0.45, 0.45, 0.26, '#ffc83d', 0, 0.3, 0), ...[0, 1, 2, 3, 4].map(q => mesh(new THREE.ConeGeometry(0.1, 0.26, 6), '#ffc83d', Math.sin(q * 1.256) * 0.4, 0.55, Math.cos(q * 1.256) * 0.4))]}[l.hat];
-    if (hat) hat().forEach(m => H.add(m));
-    if (l.glasses === 'redondo') [-0.2, 0.2].forEach(x => H.add(mesh(new THREE.TorusGeometry(0.13, 0.025, 6, 16), '#1d2b33', x, -0.35, 0.62)));
-    if (l.glasses === 'escuro') [-0.2, 0.2].forEach(x => H.add(box(0.28, 0.16, 0.05, '#111', x, -0.35, 0.62)));
-  }
-  if (hand) { const a = {cafe: () => cyl(0.12, 0.1, 0.26, '#ffffff'), prancheta: () => box(0.45, 0.6, 0.06, '#8b5a2b'), rolo: () => { const r = cyl(0.08, 0.08, 1, '#3b6fe0'); r.rotation.z = Math.PI / 2; return r; }, notebook: () => box(0.6, 0.05, 0.42, '#4b5a63'), trofeu: () => mesh(new THREE.ConeGeometry(0.18, 0.38, 10), '#ffc83d')}[l.acc]; if (a) hand.add(a()); }
-}
-export function makeChar(look) {
-  const root = skClone(G[BASES[look.base] || 'rogue'].scene), holder = new THREE.Group(); holder.add(root); root.scale.setScalar(1.6);
-  root.traverse(o => { if (!o.isMesh) return; o.castShadow = o.receiveShadow = true; o.frustumCulled = false;
-    const nm = o.name, cloth = /Body|Arm/.test(nm) ? look.shirt : /Leg/.test(nm) ? look.pants : null;
-    if (cloth || look.skin) { o.material = o.material.clone(); o.material.map = recolor(o.material.map, nm.replace(/^.*_/, '') + (cloth || '') + (look.skin || ''), cloth, look.skin); } });
-  attach(root.getObjectByName('head'), root.getObjectByName('handslot.r'), look);
-  const mixer = new THREE.AnimationMixer(root), acts = {}; CLIPS.forEach(c => { acts[c.name] = mixer.clipAction(c); });
-  ['Cheer', 'Hit_A', 'Jump_Full_Short'].forEach(n => { if (acts[n]) { acts[n].setLoop(THREE.LoopOnce, 1); acts[n].clampWhenFinished = true; } });
-  const sh = new THREE.Mesh(new THREE.CircleGeometry(0.95, 20), new THREE.MeshBasicMaterial({color: '#000', transparent: true, opacity: 0.18, depthWrite: false})); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.03; holder.add(sh);
-  const ch = {o: holder, mixer, acts, cur: null, base: 'Idle', play(n, f = 0.25) { const a = this.acts[n]; if (!a || this.cur === a) return; a.reset().fadeIn(f).play(); if (this.cur) this.cur.fadeOut(f); this.cur = a; }};
-  mixer.addEventListener('finished', () => { ch.cur = null; ch.play(ch.base); });
-  ch.play('Idle', 0); mixer.update(Math.random() * 2); return ch;
-}
-export const lookOf = av => ({base: {longo: 'mage', cacheado: 'barbarian'}[av.hair] || 'rogue', shirt: SHIRT[av.shirt] || SHIRT.camiseta, pants: av.shirt === 'terno' ? '#2b3440' : '#3c4a5c', skin: SKIN[av.skin ?? 1], hat: av.hat, glasses: av.glasses, acc: av.acc});
+const TOPC = {camiseta: '#13a89e', polo: '#c65a3a', social: '#9cc3a8', colete: '#ff8a1f', havaiana: '#e0559a', terno: '#2b3440', moletom: '#6f8f4f', parka: '#6b8a3a',
+  jaqueta: '#5f7346', jeans: '#5f86b0', cardigan: '#6f9180', 'suéter': '#e9dfc9', colete_la: '#7d6a3a', puffer: '#d9692e', sobretudo: '#c8ad80', capa: '#e8c43a', avental: '#6b4a35'};
+const HAIRC = ['#1c1410', '#4a2e1e', '#7a4a2a', '#a5532e', '#c9a066', '#bdbcb6'];
+const PANTS = {calca: '#3d5275', bermuda: '#5f86b0', saia: '#a5532e'};
+export function makeChar(look) { return makeHuman(look); }
+export const lookOf = av => { const no = (v, z) => v && v !== z ? v : null, f = av.body === 'f', bot = av.bottom || 'calca', acc = no(av.acc, 'semitem');
+  return {body: f ? 'f' : 'm', skin: SKIN[av.skin ?? 1], hair: av.hair || (f ? 'longo' : 'curto'), hairColor: HAIRC[av.hairc ?? 1], face: no(av.face, 'nada'), top: av.shirt || 'camiseta', topColor: TOPC[av.shirt] || TOPC.camiseta,
+    bottom: bot, pants: av.shirt === 'terno' ? '#2b3440' : PANTS[bot], legwear: '#3a2a24', boots: av.shoes === 'bota', shoes: av.shoes === 'bota' ? '#8a5a34' : av.shoes === 'escuro' ? '#3a3d42' : '#e8e2d4',
+    hat: no(av.hat, 'semchapeu'), hatColor: av.hat === 'gorro' ? '#4f6b3a' : null, glasses: no(av.glasses, 'semoculos'), acc: acc === 'cachecol' ? ['cachecol'] : acc}; };
 
 /* ---------- mapa ---------- */
 const PLACES = [
@@ -269,12 +250,12 @@ export async function init(el, opt) {
 
   // personagens
   const NPCLOOK = {
-    obra: {base: 'knight', shirt: '#8fb3ff', pants: '#c9b28a', skin: SKIN[0], hat: 'capacete'},
-    hotel: {base: 'mage', shirt: '#25335a', pants: '#25335a', skin: SKIN[1]},
-    restaurante: {base: 'rogue', shirt: '#f4f1ea', pants: '#1d2b33', skin: SKIN[2]},
-    aeroporto: {base: 'knight', shirt: '#1f3f86', pants: '#1f3f86', skin: SKIN[3], hat: 'bone'},
-    reuniao: {base: 'mage', shirt: '#e0559a', pants: '#3c4a5c', skin: SKIN[1], glasses: 'redondo'},
-    apresentacao: {base: 'rogue', shirt: '#2b3440', pants: '#2b3440', skin: SKIN[0], glasses: 'escuro'}};
+    obra: {body: 'm', skin: SKIN[0], hair: 'careca', hairColor: '#6b4a32', face: 'bigode', top: 'colete', pants: '#5d6450', shoes: '#6b4a2a', boots: true, hat: 'capacete', acc: 'prancheta'},
+    hotel: {body: 'f', skin: SKIN[1], hair: 'coque', hairColor: '#2b1d14', top: 'terno', pants: '#2b3440', shoes: '#2b2118'},
+    restaurante: {body: 'm', skin: SKIN[2], hair: 'baguncado', hairColor: '#4a2e1e', face: 'barba', top: 'avental', topColor: '#6b4a35', pants: '#5d6450', shoes: '#5d6450', boots: true},
+    aeroporto: {body: 'm', skin: SKIN[3], hair: 'curto', hairColor: '#141414', top: 'social', topColor: '#2f4a6b', pants: '#22374f', shoes: '#141414', hat: 'bone', hatColor: '#22374f'},
+    reuniao: {body: 'f', skin: SKIN[1], hair: 'bob', hairColor: '#3a2416', top: 'jeans', topColor: '#5f86b0', pants: '#5d6450', shoes: '#cfc8b8', glasses: 'redondo', acc: 'notebook'},
+    apresentacao: {body: 'm', skin: SKIN[0], hair: 'curto', hairColor: '#bdbcb6', face: 'bigode', top: 'colete_la', topColor: '#7d6a3a', pants: '#b5a07a', shoes: '#7a4a2a', glasses: 'quadrado'}};
   const mixers = [], npcs = [], hits = [];
   for (const p of PLACES) {
     const sc = opt.scenarios.find(s => s.id === p.id); if (!sc) continue;
@@ -285,10 +266,27 @@ export async function init(el, opt) {
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 4.2, 8), new THREE.MeshBasicMaterial({visible: false})); hit.position.set(nx, 1.8, nz); hit.userData.n = npcs.length; scene.add(hit); hits.push(hit);
     npcs.push({p, sc, c, bd, lb, nx, nz, home: c.o.rotation.y});
   }
-  terr.forEach(([x, z], q) => { const c = makeChar([{base: 'hooded', shirt: '#7a4fd6', pants: '#3c4a5c', skin: SKIN[2]}, {base: 'barbarian', shirt: '#ffb020', pants: '#3c4a5c', skin: SKIN[0]}][q]); c.base = 'Sit_Chair_Idle'; c.play('Sit_Chair_Idle', 0); c.o.position.set(x + (q ? 1.5 : -1.5), 0.1, z); c.o.rotation.y = q ? -Math.PI / 2 : Math.PI / 2; scene.add(c.o); mixers.push(c); });
+  terr.forEach(([x, z], q) => { const c = makeChar([{body: 'f', skin: SKIN[2], hair: 'coque', hairColor: '#7a4a2a', top: 'suéter', topColor: '#e9dfc9', bottom: 'saia', pants: '#a5532e', boots: true, shoes: '#9a5a32', acc: 'cafe'}, {body: 'm', skin: SKIN[0], hair: 'baguncado', hairColor: '#6b3f22', top: 'jaqueta', topColor: '#5f7346', pants: '#3d5275', shoes: '#cfc6b0', acc: 'cafe'}][q]); c.base = 'Sit_Chair_Idle'; c.play('Sit_Chair_Idle', 0); c.o.position.set(x + (q ? 1.5 : -1.5), 0.1, z); c.o.rotation.y = q ? -Math.PI / 2 : Math.PI / 2; scene.add(c.o); mixers.push(c); });
   const walkers = [], routes = [[[-6.4, -6.4], [6.4, -6.4], [6.4, 6.4], [-6.4, 6.4]], [[-36, -5.6], [-6, -5.6]], [[5.6, 8], [5.6, 36]], [[8, -5.6], [36, -5.6]], [[-5.6, -36], [-5.6, -8]], [[-36, 34.4], [-8, 34.4]]];
-  [{base: 'hooded', shirt: '#2e7d4f'}, {base: 'mage', shirt: '#e5484d'}, {base: 'barbarian', shirt: '#8fb3ff'}, {base: 'rogue', shirt: '#ffb020'}, {base: 'knight', shirt: '#7a4fd6'}, {base: 'hooded', shirt: '#d9467a'}].forEach((l, q) => {
-    const c = makeChar(Object.assign({pants: '#3c4a5c', skin: SKIN[q % 4]}, l)); c.base = 'Walking_A'; c.play('Walking_A', 0); scene.add(c.o); mixers.push(c); const r = routes[q]; walkers.push({c, r, k: 0, pos: new THREE.Vector3(r[0][0], 0, r[0][1])}); });
+  const CAST = [
+    {body: 'f', hair: 'cacheado', hairColor: '#4a2e1e', top: 'jeans', topColor: '#e0a83a', pants: '#5f86b0', hat: 'gorro', hatColor: '#4f7a3a', acc: 'ecobag'},
+    {body: 'm', hair: 'curto', hairColor: '#1c1410', face: 'barbinha', top: 'moletom', topColor: '#2f3d5c', pants: '#b5a07a', boots: true, shoes: '#8a5a34', acc: 'ecobag'},
+    {body: 'm', hair: 'baguncado', hairColor: '#7a4a2a', top: 'jaqueta', topColor: '#2aa198', trim: '#e8e2d4', bottom: 'bermuda', pants: '#5f86b0', hat: 'bone', hatColor: '#c65a3a', acc: 'skate'},
+    {body: 'f', hair: 'longo', hairColor: '#2b1d14', top: 'suéter', topColor: '#efe6d2', pants: '#6f8f3a', boots: true, shoes: '#8a5a34', acc: ['cachecol', 'cafe'], scarf: '#c06a48'},
+    {body: 'm', hair: 'curto', hairColor: '#bdbcb6', face: 'barba', top: 'cardigan', topColor: '#8a2f35', inner: '#e8dcc4', pants: '#6b4a35', shoes: '#6b3a22', hat: 'boina'},
+    {body: 'm', hair: 'baguncado', hairColor: '#6b3f22', top: 'jaqueta', topColor: '#c65a3a', trim: '#2f3b4a', pants: '#22262e', shoes: '#d8d2c6', acc: ['fones', 'mochila']},
+    {body: 'f', hair: 'bob', hairColor: '#141414', top: 'jeans', topColor: '#5f86b0', bottom: 'saia', pants: '#d6a43a', boots: true, shoes: '#3a2e26'},
+    {body: 'm', hair: 'curto', hairColor: '#6b3f22', top: 'puffer', topColor: '#d9692e', pants: '#4a6a90', shoes: '#cfc8b8'},
+    {body: 'f', hair: 'coque', hairColor: '#a5532e', top: 'puffer', topColor: '#6f8f3a', inner: '#9aa0a6', pants: '#3a3d42', shoes: '#e8e2d4', acc: ['fones', 'cafe']},
+    {body: 'm', hair: 'curto', hairColor: '#1c1410', top: 'parka', topColor: '#c8ad80', inner: '#2b2b2b', pants: '#22262e', shoes: '#2b2b2b', acc: 'ecobag'},
+    {body: 'f', hair: 'cacheado', hairColor: '#5a3620', top: 'capa', topColor: '#e8c43a', pants: '#3d5275', boots: true, shoes: '#5a5a3a'},
+    {body: 'm', hair: 'curto', hairColor: '#5a3620', top: 'moletom', topColor: '#6f8f4f', pants: '#2b3445', shoes: '#3a3d42', acc: 'mochila'},
+    {body: 'f', hair: 'bob', hairColor: '#3a2416', top: 'sobretudo', topColor: '#c8ad80', pants: '#2b3040', boots: true, shoes: '#7a4a2a', acc: 'cachecol'},
+    {body: 'f', hair: 'coque', hairColor: '#c9c9c4', glasses: 'redondo', top: 'cardigan', topColor: '#6f9180', pants: '#5a4032', shoes: '#6b4a32', boots: true, acc: 'ecobag'}];
+  CAST.slice(0, mobile ? 7 : 14).forEach((l, q) => {
+    const c = makeChar(Object.assign({skin: SKIN[(q * 3) % 4]}, l)); c.base = 'Walking_A'; c.play('Walking_A', 0); scene.add(c.o); mixers.push(c);
+    const r = routes[q % routes.length], k = Math.floor(q / routes.length) % r.length, a0 = r[k], a1 = r[(k + 1) % r.length], t = q >= routes.length ? 0.5 : 0;
+    walkers.push({c, r, k, pos: new THREE.Vector3(a0[0] + (a1[0] - a0[0]) * t, 0, a0[1] + (a1[1] - a0[1]) * t)}); });
   const RG = [[-37.8, -37.8], [37.8, -37.8], [37.8, 37.8], [-37.8, 37.8]], SEG = 75.6, RL = 4 * SEG;
   const cars = ['car_taxi', 'car_sedan', 'car_hatchback', 'car_police', 'car_stationwagon'].map((n, q) => ({o: put('cidade', n, 0, 0), d: q * RL / 5, sp: 7 + q * 0.6}));
   const ringAt = d => { d = ((d % RL) + RL) % RL; const s = Math.floor(d / SEG), f = (d % SEG) / SEG, a = RG[s], b = RG[(s + 1) % 4]; return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, Math.atan2(b[0] - a[0], b[1] - a[1])]; };

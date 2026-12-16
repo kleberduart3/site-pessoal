@@ -57,10 +57,12 @@ export async function studio(el, opt = {}) {
   const ts = new THREE.Scene(); lights(ts, false); const tc = new THREE.PerspectiveCamera(26, 1, 0.5, 100); tc.position.set(0, 3, 13); tc.lookAt(0, 2.15, 0);
   const buf = new Uint8Array(TS * TS * 4), cv = document.createElement('canvas'); cv.width = cv.height = TS; const cx = cv.getContext('2d'), img = cx.createImageData(TS, TS);
   const cache = new Map(); let queue = Promise.resolve();
-  function thumb(av) {
-    const k = JSON.stringify(av); if (cache.has(k)) return cache.get(k);
+  const FR = {head: [3.9, 4.6, 3.75], body: [2.15, 13, 3]}, HEAD = {hair: 1, hairc: 1, face: 1, hat: 1, glasses: 1, skin: 1};
+  function thumb(av, slot) {
+    const fr = HEAD[slot] ? FR.head : slot === 'bottom' || slot === 'shoes' || slot === 'body' || slot === 'bg' ? FR.body : [2.7, 8.5, 3.1];
+    const k = JSON.stringify(av) + fr; if (cache.has(k)) return cache.get(k);
     const p = queue = queue.then(() => new Promise(ok => requestAnimationFrame(() => { try {
-      const c = makeChar(lookOf(av)); c.o.rotation.y = 0.45; c.mixer.update(0.4); ts.add(c.o);
+      const c = makeChar(lookOf(av)); c.o.rotation.y = 0.45; c.mixer.update(0.4); ts.add(c.o); tc.position.set(0, fr[2], fr[1]); tc.lookAt(0, fr[0], 0);
       r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(ts, tc); r.readRenderTargetPixels(rt, 0, 0, TS, TS, buf); r.setRenderTarget(null);
       for (let y = 0; y < TS; y++) img.data.set(buf.subarray((TS - 1 - y) * TS * 4, (TS - y) * TS * 4), y * TS * 4);
       cx.putImageData(img, 0, 0); ts.remove(c.o); ok(cv.toDataURL('image/png')); } catch (e) { ok(''); } })));
