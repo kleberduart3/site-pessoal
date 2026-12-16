@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inglês do Kleber</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a1f);--ink:light-dark(#1d2b33,#eef4f6);--soft:light-dark(#6b7c86,#9fb2bb);--line:light-dark(#e3e9ec,#25343b);--card:light-dark(#f4f8f9,#16252b);--brand:#0a8f87;--brand2:#06706a;--sun:#ffb020;--ok:#2fb344;--okbg:light-dark(#dff6e3,#123320);--bad:#e5484d;--badbg:light-dark(#fde3e3,#3a1719)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:700 16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.btn{display:block;width:100%;min-height:50px;border-radius:16px;font-size:17px;font-weight:900;letter-spacing:.3px;background:var(--brand);color:#fff;box-shadow:0 4px 0 var(--brand2)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brand2)}
+.btn[disabled]{background:var(--line);color:var(--soft);box-shadow:none}
+.ghost{background:transparent;color:var(--soft);box-shadow:none;min-height:40px;font-size:15px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{max-width:560px;margin:0 auto;padding:0 16px 60px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:2px solid var(--line)}
+.top h1{margin:0;font-size:20px;font-weight:900;color:var(--brand)}
+.stats{display:flex;gap:14px}
+.stat{display:flex;align-items:center;gap:4px;font-weight:900}
+.stat svg{width:22px;height:22px}
+.goal{margin:16px 0;padding:14px 16px;border:2px solid var(--line);border-radius:18px;display:grid;gap:8px}
+.goal b{font-size:15px}
+.bar{height:14px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sun);border-radius:9px;transition:width .4s}
+.unit{margin:22px 0 8px;padding:16px 18px;border-radius:18px;color:#fff}
+.unit small{display:block;opacity:.85;font-size:13px}
+.unit h2{margin:2px 0 0;font-size:21px;line-height:1.15}
+.path{display:flex;flex-direction:column;align-items:center;gap:18px;padding:16px 0}
+.node{width:74px;height:70px;border-radius:50%;display:grid;place-items:center;background:var(--line);box-shadow:0 6px 0 light-dark(#c9d3d8,#0a1216);position:relative}
+.node svg{width:32px;height:32px}
+.node.open{background:var(--c);box-shadow:0 6px 0 var(--d)}
+.node.done{background:var(--sun);box-shadow:0 6px 0 #c98400}
+.node.cur::after{content:"Começar";position:absolute;top:-34px;background:var(--bg);color:var(--c);border:2px solid var(--line);padding:2px 10px;border-radius:10px;font-size:13px;white-space:nowrap;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.lbl{font-size:13px;color:var(--soft);margin-top:-10px;text-align:center}
+.foot{color:var(--soft);font-size:13px;text-align:center;margin-top:24px}
+</style>
+<main id="home">
+  <div class="top">
+    <h1>Inglês do Kleber</h1>
+    <div class="stats"><button class="stat" id="syncBtn" title="Sincronizar" aria-label="Sincronizar progresso"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 4V1L8 5l4 4V6a6 6 0 0 1 6 6 6 6 0 0 1-.7 2.8l1.5 1.5A8 8 0 0 0 12 4zm0 14a6 6 0 0 1-6-6c0-1 .3-2 .7-2.8L5.2 7.7A8 8 0 0 0 12 20v3l4-4-4-4z"/></svg></button>
+      <span class="stat" title="Ofensiva"><svg viewBox="0 0 24 24"><path fill="#ff7a1a" d="M12 2c1 4 5 6 5 11a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-10z"/></svg><span id="sStreak">0</span></span>
+      <span class="stat" title="XP"><svg viewBox="0 0 24 24"><path fill="#ffb020" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg><span id="sXp">0</span></span>
+    </div>
+  </div>
+  <div class="goal"><b id="goalTxt">Meta do dia: 0 de 30 XP</b><div class="bar"><i id="goalBar" style="width:0"></i></div></div>
+  <div id="units"></div>
+  <p class="foot">Fase 1 do curso: falar de si sem travar. Teu progresso fica salvo.</p>
+</main>
+
+<style>
+#lesson{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:20}
+.lt{display:flex;align-items:center;gap:12px;padding:14px 16px;max-width:640px;width:100%;margin:0 auto}
+.lt .x{width:40px;height:40px;font-size:26px;color:var(--soft)}
+.lt .bar{flex:1}
+.lt .bar i{background:var(--ok)}
+.hearts{display:flex;align-items:center;gap:4px;color:var(--bad);font-weight:900}
+.hearts svg{width:24px;height:24px}
+.lb{flex:1;overflow-y:auto;padding:8px 16px 24px;max-width:640px;width:100%;margin:0 auto}
+.kind{font-size:14px;color:var(--brand);text-transform:none;margin:8px 0 4px}
+.q{font-size:23px;font-weight:900;line-height:1.25;margin:0 0 18px}
+.say{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+.spk{width:56px;height:56px;border-radius:16px;background:var(--brand);box-shadow:0 4px 0 var(--brand2);display:grid;place-items:center;flex:none}
+.spk.sm{width:44px;height:44px;border-radius:12px;background:var(--card);box-shadow:0 3px 0 var(--line)}
+.spk svg{width:28px;height:28px}
+.sent{font-size:20px;font-weight:800;padding:10px 14px;border:2px solid var(--line);border-radius:16px;border-top-left-radius:4px}
+.ans{min-height:110px;border-bottom:2px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;padding:6px 0 14px;margin-bottom:22px}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.tile{min-height:46px;padding:8px 14px;border:2px solid var(--line);border-radius:14px;box-shadow:0 3px 0 var(--line);font-size:17px;background:var(--bg)}
+.tile.used{visibility:hidden}
+.opts{display:grid;gap:10px}
+.opt{min-height:56px;text-align:left;padding:12px 16px;border:2px solid var(--line);border-radius:16px;box-shadow:0 3px 0 var(--line);font-size:17px}
+.opt.sel{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 12%,transparent);color:var(--brand)}
+textarea{width:100%;min-height:110px;font:700 17px/1.4 Nunito,system-ui,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px;resize:none}
+.mic{display:flex;align-items:center;gap:10px;margin:12px 0;color:var(--soft);font-size:14px}
+.mic button{width:56px;height:56px;border-radius:50%;background:var(--sun);box-shadow:0 4px 0 #c98400;display:grid;place-items:center;flex:none}
+.mic button.on{background:var(--bad);box-shadow:0 4px 0 #a32a2e;animation:bob 1s infinite}
+.mic svg{width:26px;height:26px}
+.tip{background:var(--card);border-radius:18px;padding:18px;font-size:17px;font-weight:700;border-left:6px solid var(--sun)}
+.tip h3{margin:0 0 8px;font-size:22px;font-weight:900}
+.lf{border-top:2px solid var(--line);padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.lf>div{max-width:640px;margin:0 auto;display:grid;gap:8px}
+.lf.ok{background:var(--okbg);border-color:transparent}.lf.bad{background:var(--badbg);border-color:transparent}
+.fb{font-size:20px;font-weight:900}
+.lf.ok .fb{color:var(--ok)}.lf.bad .fb{color:var(--bad)}
+.fbt{font-size:16px;font-weight:700}
+.lf.ok .btn{background:var(--ok);box-shadow:0 4px 0 #23863a}
+.lf.bad .btn{background:var(--bad);box-shadow:0 4px 0 #a32a2e}
+.end{text-align:center;padding-top:30px}
+.end h2{font-size:30px;margin:10px 0;color:var(--sun)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:24px 0}
+.cards div{border:2px solid var(--line);border-radius:16px;padding:14px}
+.cards b{display:block;font-size:28px}
+.toast{position:fixed;left:50%;bottom:110px;text-align:center;line-height:1.35;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:40;max-width:90vw}
+</style>
+<section id="lesson" class="hide" aria-live="polite">
+  <div class="lt">
+    <button class="x" id="quit" aria-label="Sair da lição">×</button>
+    <div class="bar"><i id="lBar" style="width:0"></i></div>
+    <span class="hearts"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-8-5-8-11a4.5 4.5 0 0 1 8-3 4.5 4.5 0 0 1 8 3c0 6-8 11-8 11z"/></svg><span id="hN">5</span></span>
+  </div>
+  <div class="lb" id="lb"></div>
+  <div class="lf" id="lf"><div>
+    <div id="fbBox" class="hide"><div class="fb" id="fb"></div><div class="fbt" id="fbt"></div></div>
+    <button class="btn" id="go" disabled>Verificar</button>
+    <button class="btn ghost hide" id="skip">Não posso ouvir ou falar agora</button>
+  </div></div>
+</section>
+<style>#syncBtn{color:var(--soft)}#syncBtn[data-ok="1"]{color:var(--ok)}#syncBtn[data-ok="0"]{color:var(--bad)}
+#sheet{position:fixed;inset:0;background:#0008;z-index:30;display:grid;align-items:end}
+#sheet>div{background:var(--bg);border-radius:22px 22px 0 0;padding:20px 16px 28px;max-width:560px;width:100%;margin:0 auto;display:grid;gap:12px}
+#sheet h3{margin:0;font-size:21px}#sheet p{margin:0;color:var(--soft);font-size:15px}
+#sheet code{display:block;padding:12px;background:var(--card);border-radius:12px;font-size:14px;word-break:break-all}
+#sheet input{font:700 16px Nunito,sans-serif;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);width:100%}</style>
+<div id="sheet" class="hide"><div>
+  <h3>Sincronizar progresso</h3>
+  <p id="syncState"></p>
+  <p>Teu código pessoal. Guarde ele: com ele tu recupera o progresso em outro aparelho.</p>
+  <code id="myCode"></code>
+  <button class="btn" id="copyCode">Copiar código</button>
+  <p>Já usa em outro aparelho? Cole o código de lá:</p>
+  <input id="otherCode" placeholder="cole o código aqui" autocomplete="off">
+  <button class="btn" id="useCode">Usar este código</button>
+  <button class="btn ghost" id="closeSheet">Fechar</button>
+</div></div>
+<div id="toast" class="toast hide"></div>
+
+<script>
+{
+const COLORS=[['#0a8f87','#06706a'],['#3b6fe0','#2a52ad'],['#d9467a','#a8305c'],['#7a4fd6','#5b38a6']];
+const U=[
+{t:'Quem sou eu',s:'Unidade 1 · ser e estar, artigos',L:[
+ {n:'Apresentação',tip:'Em inglês, profissão vem com a ou an: I\'m an architect. Use an antes de som de vogal (an architect, an engineer) e a antes de consoante (a designer). I\'m é o jeito curto de I am.',
+  p:[['I\'m an architect.','Eu sou arquiteto.'],['My name is Kleber.','Meu nome é Kleber.'],['I\'m from Brazil.','Eu sou do Brasil.'],['I live in Arapiraca.','Eu moro em Arapiraca.'],['She is an engineer.','Ela é engenheira.'],['He is a designer.','Ele é designer.']],
+  m:[['I\'m ___ architect.',['a','an','the'],1,'Architect começa com som de vogal, então an.'],['She ___ from Recife.',['am','is','are'],1,'Com she, he e it o verbo to be é is.'],['They ___ my clients.',['is','are','am'],1,'Com they, we e you o verbo é are.']]},
+ {n:'Família',tip:'Casado com é married to, não married with. Filho é son, que soa igualzinho a sun (sol): só a escrita muda. My wife, my daughter, my son.',
+  p:[['I\'m married to Amanda.','Sou casado com a Amanda.'],['My daughter\'s name is Nalu.','O nome da minha filha é Nalu.'],['This is my wife.','Esta é minha esposa.'],['I have a daughter.','Eu tenho uma filha.'],['I\'m a son and a father.','Sou filho e pai.'],['We are a happy family.','Somos uma família feliz.']],
+  m:[['I\'m married ___ Amanda.',['with','to','of'],1,'Em inglês se casa to alguém: married to.'],['Como se escreve "filho"?',['sun','son','soon'],1,'Son e sun têm o mesmo som; sun é o sol.'],['We ___ a happy family.',['is','are','am'],1,'Com we o verbo to be é are.']]},
+ {n:'Trabalho',tip:'Para o que você faz sempre, use o presente simples: I work, I design, I have. Com I, you, we e they o verbo não muda nada.',
+  p:[['I work in an office.','Eu trabalho num escritório.'],['I design houses and buildings.','Eu projeto casas e prédios.'],['I have many clients.','Eu tenho muitos clientes.'],['I use BIM in my projects.','Eu uso BIM nos meus projetos.'],['My office is downtown.','Meu escritório fica no centro.'],['We work from Monday to Friday.','Trabalhamos de segunda a sexta.']],
+  m:[['I ___ houses.',['designs','design','designing'],1,'Com I o verbo fica na forma normal: I design.'],['My office ___ on the seventh floor.',['is','are','be'],0,'Office é singular, então is.'],['I have many ___.',['client','clients','clientes'],1,'Plural em inglês é só com -s: clients.']]}
+]},
+{t:'Meu dia a dia',s:'Unidade 2 · presente simples',L:[
+ {n:'Rotina',tip:'Rotina usa o presente simples com expressões de tempo: every day, in the morning, at night. Hora vem com at: at seven. Meio de transporte com by: by car.',
+  p:[['I wake up at six.','Eu acordo às seis.'],['I drink coffee in the morning.','Eu tomo café de manhã.'],['I go to work by car.','Vou para o trabalho de carro.'],['I start work at eight.','Começo a trabalhar às oito.'],['I have lunch at noon.','Almoço ao meio-dia.'],['I study English every day.','Estudo inglês todo dia.']],
+  m:[['I wake up ___ six.',['in','on','at'],2,'Para horas, use at.'],['I go to work ___ car.',['by','in','with'],0,'Transporte: by car, by bus, by plane.'],['I drink coffee ___ the morning.',['in','at','on'],0,'Partes do dia: in the morning, in the afternoon. Mas at night.']]},
+ {n:'Ele e ela',tip:'Com he, she e it o verbo ganha -s: she works, he lives. Alguns mudam mais: have vira has, go vira goes, do vira does.',
+  p:[['She works in a bank.','Ela trabalha num banco.'],['He lives in Maceió.','Ele mora em Maceió.'],['My client has a big lot.','Meu cliente tem um lote grande.'],['She goes to the gym at night.','Ela vai à academia à noite.'],['The project looks great.','O projeto está ótimo.'],['My daughter likes music.','Minha filha gosta de música.']],
+  m:[['She ___ in a bank.',['work','works','working'],1,'Com she o verbo ganha -s.'],['He ___ a big house.',['have','has','haves'],1,'Have com he, she ou it vira has.'],['My daughter ___ to school.',['go','goes','gos'],1,'Go com he, she ou it vira goes.']]},
+ {n:'Perguntas',tip:'Pergunta no presente começa com do (I, you, we, they) ou does (he, she, it). Depois de does, o verbo volta ao normal: Does she work? Negativa: don\'t e doesn\'t.',
+  p:[['Do you like coffee?','Você gosta de café?'],['Where do you live?','Onde você mora?'],['Does she work here?','Ela trabalha aqui?'],['What do you do?','O que você faz?'],['I don\'t work on Sundays.','Eu não trabalho aos domingos.'],['He doesn\'t have a car.','Ele não tem carro.']],
+  m:[['___ you speak English?',['Do','Does','Are'],0,'Com you a pergunta começa com do.'],['Does he ___ here?',['lives','live','living'],1,'O -s já está no does, então o verbo fica live.'],['She ___ like rain.',['don\'t','doesn\'t','isn\'t'],1,'Com she a negativa é doesn\'t.']]}
+]},
+{t:'O que eu fiz',s:'Unidade 3 · passado com -ed',L:[
+ {n:'Verbos com -ed',tip:'No passado, a maioria dos verbos ganha -ed: work vira worked. E o -ed quase nunca vira sílaba: worked soa "uôrkt". Só vira "id" depois de t ou d: visited, needed.',
+  p:[['I worked late yesterday.','Trabalhei até tarde ontem.'],['I designed a new house.','Projetei uma casa nova.'],['We finished the project.','Terminamos o projeto.'],['She visited the site.','Ela visitou a obra.'],['The client called me.','O cliente me ligou.'],['I needed more time.','Precisei de mais tempo.']],
+  m:[['Yesterday I ___ until nine.',['work','worked','working'],1,'Yesterday pede passado: worked.'],['Em qual palavra o -ed vira uma sílaba a mais?',['worked','visited','called'],1,'Visit termina em t, então visited tem o som "id".'],['We ___ the project last month.',['finish','finished','finishes'],1,'Last month pede passado: finished.']]},
+ {n:'Semana passada',tip:'Marcadores de passado: yesterday, last week, last month, two days ago. E nunca esqueça o sujeito: Last week I presented. Em inglês a frase não anda sem ele.',
+  p:[['Last week I presented a project.','Semana passada apresentei um projeto.'],['The client loved the design.','O cliente amou o projeto.'],['I graduated in 2015.','Me formei em 2015.'],['Two days ago it rained a lot.','Dois dias atrás choveu muito.'],['We changed the layout.','Mudamos o layout.'],['I talked to the engineer yesterday.','Falei com o engenheiro ontem.']],
+  m:[['Last week ___ a project.',['presented','I presented','I present'],1,'Falta sujeito em português, mas em inglês ele é obrigatório: I presented.'],['Two days ___ it rained.',['before','ago','last'],1,'Tempo atrás é ago: two days ago.'],['I ___ in 2015.',['graduate','graduated','graduating'],1,'Fato passado: graduated.']]},
+ {n:'Did',tip:'Para negar ou perguntar no passado, use did. Depois de did o verbo volta à forma normal: I didn\'t like it. Did you finish? (e não finished).',
+  p:[['Did you finish the plan?','Você terminou a planta?'],['I didn\'t like the color.','Não gostei da cor.'],['Did the client approve it?','O cliente aprovou?'],['We didn\'t change the roof.','Não mudamos o telhado.'],['Did she call you?','Ela te ligou?'],['I didn\'t need help.','Não precisei de ajuda.']],
+  m:[['Did you ___ the email?',['received','receive','receives'],1,'Depois de did o verbo fica na forma normal.'],['I ___ like the first version.',['don\'t','didn\'t','wasn\'t'],1,'Negativa no passado: didn\'t.'],['___ he visit the site?',['Did','Does','Was'],0,'Pergunta no passado com verbo comum: Did.']]}
+]},
+{t:'Contando histórias',s:'Unidade 4 · passado irregular',L:[
+ {n:'Irregulares',tip:'Alguns verbos muito usados têm passado próprio, sem -ed. Decora estes seis: go → went, have → had, make → made, see → saw, take → took, get → got.',
+  p:[['I went to the site this morning.','Fui à obra hoje de manhã.'],['We had a meeting with the client.','Tivemos uma reunião com o cliente.'],['I made some changes.','Fiz algumas mudanças.'],['She saw the 3D images.','Ela viu as imagens 3D.'],['It took two hours.','Levou duas horas.'],['I got a new project.','Consegui um projeto novo.']],
+  m:[['Yesterday I ___ to Maceió.',['goed','went','go'],1,'Go é irregular: went.'],['We ___ a meeting.',['haved','had','has'],1,'Have é irregular: had.'],['She ___ the photos.',['saw','seed','see'],0,'See é irregular: saw.']]},
+ {n:'Was e were',tip:'O passado de to be é was (I, he, she, it) e were (you, we, they). The client was happy. They were at the office.',
+  p:[['The client was very happy.','O cliente ficou muito feliz.'],['We were at the office.','Estávamos no escritório.'],['It was a big project.','Foi um projeto grande.'],['The meeting was short.','A reunião foi curta.'],['They were late.','Eles estavam atrasados.'],['Were you at home?','Você estava em casa?']],
+  m:[['The client ___ happy.',['was','were','did'],0,'Client é singular: was.'],['We ___ tired.',['was','were','did'],1,'Com we: were.'],['___ they at the meeting?',['Was','Were','Did'],1,'Pergunta com to be no passado e they: Were.']]},
+ {n:'Uma visita',tip:'Hora de juntar tudo. Uma história curta tem quando (last week), quem (I, the client), o que aconteceu (verbo no passado) e como terminou (he was happy).',
+  p:[['Last week I visited a new client.','Semana passada visitei um cliente novo.'],['He wanted a modern house.','Ele queria uma casa moderna.'],['I made a quick sketch.','Fiz um croqui rápido.'],['Then I showed him the 3D.','Depois mostrei o 3D pra ele.'],['He was very happy.','Ele ficou muito feliz.'],['We signed the contract.','Assinamos o contrato.']],
+  m:[['He ___ a modern house.',['want','wanted','wants'],1,'Na história, tudo no passado: wanted.'],['Then I ___ him the 3D.',['show','showed','shown'],1,'Passado simples: showed.'],['We ___ the contract.',['sign','signed','signing'],1,'Passado: signed.']]}
+]}];
+const LS=[];U.forEach((u,ui)=>u.L.forEach((l,li)=>{l.id='u'+(ui+1)+'l'+(li+1);l.u=ui;LS.push(l)}));
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const day=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+const today=()=>day(new Date());
+const yest=()=>{const d=new Date();d.setDate(d.getDate()-1);return day(d)};
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const KEY='ingles-kleber-v1';
+let S={xp:0,streak:0,last:'',done:{},dXp:0,d:'',t:0};
+try{const r=JSON.parse(localStorage.getItem(KEY));if(r)S=Object.assign(S,r)}catch(e){}
+const SB='https://kaxtlbucpmbemdjwrsmo.supabase.co/rest/v1/rpc/',SBK='sb_publishable_NSNrGwfPpAvh2Jnn2buF3A_1c476c4A';
+const isUUID=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v||'');
+let CODE='';try{CODE=localStorage.getItem(KEY+'-code')||''}catch(e){}
+if(!isUUID(CODE)){CODE=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));try{localStorage.setItem(KEY+'-code',CODE)}catch(e){}}
+function rpc(fn,body){return fetch(SB+fn,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(t=>t?JSON.parse(t):null)}
+let chain=Promise.resolve(),syncOk=null;
+function setSync(ok){syncOk=ok;const b=$('syncBtn');if(b)b.dataset.ok=ok?'1':'0'}
+function push(){const copy=JSON.parse(JSON.stringify(S));chain=chain.then(()=>rpc('ingles_save',{p_codigo:CODE,p_dados:copy})).then(()=>setSync(true)).catch(()=>setSync(false))}
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}push()}
+function pull(){return rpc('ingles_get',{p_codigo:CODE}).then(d=>{setSync(true);if(d&&(d.t||0)>(S.t||0)){S=Object.assign({},S,d);try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderHome()}else if(S.t&&(!d||S.t>(d.t||0)))push()}).catch(()=>setSync(false))}
+function merge(I){if(!I||typeof I!=='object')return;S.xp=Math.max(S.xp||0,+I.xp||0);
+  if((I.last||'')&&(!S.last||new Date(I.last)>new Date(S.last))){S.last=I.last;S.streak=+I.streak||0}
+  const d=I.done||{};for(const k in d)if(/^u\d+l\d+$/.test(k))S.done[k]=Math.max(S.done[k]||0,+d[k]||0);
+  if(I.d===today())S.dXp=Math.max(S.d===today()?S.dXp:0,+I.dXp||0),S.d=today()}
+const H=location.hash;
+if(H.startsWith('#import=')){try{merge(JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(H.slice(8)))))));history.replaceState(null,'',location.pathname);save();setTimeout(()=>toast('Progresso trazido do Claude. Bem-vindo à casa nova!'),300)}catch(e){}}
+pull();
+
+/* audio */
+let dict=null,curInput=null,listening=false,actx=null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){const cb={};let rec=null;
+  dict={onPartial:f=>cb.p=f,onFinal:f=>cb.f=f,onState:f=>cb.s=f,
+    start(){rec=new SR();rec.lang='en-US';rec.interimResults=true;rec.continuous=false;
+      rec.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;e.results[i].isFinal?fin+=t:part+=t}
+        if(part&&cb.p)cb.p({text:part});if(fin&&cb.f)cb.f({text:fin.trim()})};
+      rec.onend=()=>cb.s&&cb.s({state:'idle'});rec.onerror=e=>{cb.s&&cb.s({state:'idle'});if(e.error==='not-allowed'){dict=null;toast(NODICT)}};
+      rec.start();cb.s&&cb.s({state:'listening'});return Promise.resolve()},
+    stop(){try{rec&&rec.stop()}catch(e){}return Promise.resolve()}};
+  dict.onPartial(({text})=>{if(curInput){curInput.value=(curInput.dataset.base||'')+text;$('go').disabled=!curInput.value.trim()}});
+  dict.onFinal(({text})=>{if(curInput){curInput.dataset.base=((curInput.dataset.base||'')+text+' ');curInput.value=curInput.dataset.base;$('go').disabled=false}});
+  dict.onState(({state})=>{listening=state==='listening';const b=$('micBtn');if(b)b.classList.toggle('on',listening)});}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.add('hide'),Math.max(2600,t.length*55))}
+function fallbackSay(text,slow){if(!('speechSynthesis' in window)){toast('Áudio indisponível neste aparelho.');return}
+  const u=new SpeechSynthesisUtterance(text);u.lang='en-US';const v=speechSynthesis.getVoices().find(x=>/^en[-_]US/i.test(x.lang))||speechSynthesis.getVoices().find(x=>/^en/i.test(x.lang));if(v)u.voice=v;u.rate=slow?.7:.95;speechSynthesis.cancel();speechSynthesis.speak(u)}
+function say(text,slow){fallbackSay(text,slow)}
+function beep(ok){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const notes=ok?[660,880]:[220,180];
+  notes.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type=ok?'sine':'triangle';g.gain.setValueAtTime(.12,actx.currentTime+i*.11);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+i*.11+.2);o.connect(g).connect(actx.destination);o.start(actx.currentTime+i*.11);o.stop(actx.currentTime+i*.11+.22)})}catch(e){}}
+
+/* home */
+const ico={star:'<svg viewBox="0 0 24 24"><path fill="#fff" d="m12 2 3 7 7 .6-5.3 4.6L18.4 22 12 18l-6.4 4 1.7-7.8L2 9.6 9 9z"/></svg>',
+ book:'<svg viewBox="0 0 24 24"><path fill="#fff" d="M4 4h7v16H5a1 1 0 0 1-1-1zm9 0h7v15a1 1 0 0 1-1 1h-6z"/></svg>',
+ lock:'<svg viewBox="0 0 24 24"><path fill="#9fb2bb" d="M7 10V7a5 5 0 0 1 10 0v3h1v11H6V10zm2 0h6V7a3 3 0 0 0-6 0z"/></svg>',
+ check:'<svg viewBox="0 0 24 24"><path fill="#fff" d="m9 16-4-4-2 2 6 6L21 8l-2-2z"/></svg>'};
+const OFF=[0,60,80,40,-40,-80,-60];
+function unlocked(i){return i===0||!!S.done[LS[i-1].id]}
+function renderHome(){
+  if(S.d!==today()){S.d=today();S.dXp=0}
+  const alive=S.last===today()||S.last===yest();
+  $('sStreak').textContent=alive?S.streak:0;$('sXp').textContent=S.xp;
+  $('goalTxt').textContent=S.dXp>=30?'Meta do dia batida: '+S.dXp+' XP':'Meta do dia: '+S.dXp+' de 30 XP';
+  $('goalBar').style.width=Math.min(100,S.dXp/30*100)+'%';
+  let k=0,cur=LS.findIndex(l=>!S.done[l.id]);
+  $('units').innerHTML=U.map((u,ui)=>{const [c,d]=COLORS[ui];
+    return `<div class="unit" style="background:${c}"><small>${u.s}</small><h2>${u.t}</h2></div><div class="path" style="--c:${c};--d:${d}">`+
+    u.L.map((l,li)=>{const i=k++,done=!!S.done[l.id],open=unlocked(i);
+      const cls='node'+(done?' done':open?' open':'')+(i===cur?' cur':'');
+      return `<button class="${cls}" data-i="${i}" style="transform:translateX(${OFF[i%OFF.length]}px)" aria-label="${esc(l.n)}${open?'':' (bloqueada)'}">${done?ico.check:open?(li===2?ico.star:ico.book):ico.lock}</button><div class="lbl" style="transform:translateX(${OFF[i%OFF.length]}px)">${esc(l.n)}</div>`}).join('')+'</div>'}).join('');
+}
+$('units').addEventListener('click',e=>{const b=e.target.closest('.node');if(!b)return;const i=+b.dataset.i;
+  if(!unlocked(i)){toast('Termina a lição anterior pra liberar esta.');return}start(i)});
+
+/* lesson */
+let L,Q,qi,hearts,first,wrongs,cur,sel,state;
+function norm(s){s=' '+s.toLowerCase().replace(/[’`]/g,"'")+' ';
+  const m={"i'm":'i am',"you're":'you are',"he's":'he is',"she's":'she is',"it's":'it is',"we're":'we are',"they're":'they are',"don't":'do not',"doesn't":'does not',"didn't":'did not',"isn't":'is not',"aren't":'are not',"wasn't":'was not',"weren't":'were not',"can't":'cannot',"i've":'i have'};
+  s=s.replace(/[.,!?;:"]/g,' ');for(const k in m)s=s.split(' '+k+' ').join(' '+m[k]+' ');
+  return s.replace(/\s+/g,' ').trim()}
+function lev(a,b){const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
+function words(s){return s.replace(/[.,!?]/g,'').split(' ')}
+function build(l){const out=[{t:'tip'}];const kinds=['tiles','pick','listen','speak','tiles','listen'];
+  l.p.forEach((p,i)=>{out.push({t:kinds[i],p});if(i===1||i===3||i===5)out.push({t:'mc',m:l.m[(i-1)/2]})});return out}
+function start(i){L=LS[i];Q=build(L);qi=0;hearts=5;first=0;wrongs=new Set();
+  $('home').classList.add('hide');$('lesson').classList.remove('hide');show()}
+$('quit').onclick=()=>{if(listening&&dict)dict.stop().catch(()=>{});$('lesson').classList.add('hide');$('home').classList.remove('hide');renderHome();scrollTo(0,0)};
+const SPK='<svg viewBox="0 0 24 24"><path fill="#fff" d="M3 9h4l5-4v14l-5-4H3zm13 3a4 4 0 0 0-2-3.5v7A4 4 0 0 0 16 12zm-2-8v2a6 6 0 0 1 0 12v2a8 8 0 0 0 0-16z"/></svg>';
+const SLOW='<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 4a8 8 0 1 0 8 8h-2a6 6 0 1 1-6-6zm1 3h-2v6l5 3 1-1.7-4-2.3z"/></svg>';
+const NODICT='Este navegador não libera o microfone pra página. Use o Chrome, ou o ditado do aparelho: Win+H no Windows, Fn duas vezes no Mac, microfone do teclado no celular.';
+const MIC='<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 15a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v7a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1a7 7 0 0 0 6-6.9z"/></svg>';
+function foot(mode,title,text){const f=$('lf'),b=$('go');f.className='lf'+(mode?' '+mode:'');
+  $('fbBox').classList.toggle('hide',!mode);$('fb').textContent=title||'';$('fbt').innerHTML=text||''}
+function show(){state='ask';sel=null;curInput=null;cur=Q[qi];const lb=$('lb'),go=$('go'),sk=$('skip');
+  $('hN').textContent=hearts;$('lBar').style.width=(qi/Q.length*100)+'%';foot('');sk.classList.add('hide');
+  go.textContent='Verificar';go.disabled=true;
+  if(cur.t==='tip'){lb.innerHTML=`<p class="kind">Dica da lição</p><div class="tip"><h3>${esc(L.n)}</h3>${esc(L.tip)}</div>`;go.disabled=false;go.textContent='Bora';state='tip';return}
+  const p=cur.p;
+  if(cur.t==='tiles'){const w=words(p[0]);const pool=[...new Set(L.p.filter(x=>x!==p).flatMap(x=>words(x[0])))].filter(x=>!w.includes(x));
+    cur.bank=shuf(w.concat(shuf(pool).slice(0,3)));sel=[];
+    lb.innerHTML=`<p class="kind">Monte a frase em inglês</p><p class="q">${esc(p[1])}</p><div class="ans" id="ans"></div><div class="bank" id="bank">${cur.bank.map((x,i)=>`<button class="tile" data-i="${i}">${esc(x)}</button>`).join('')}</div>`;
+    $('bank').onclick=e=>{const t=e.target.closest('.tile');if(!t||state!=='ask'||t.classList.contains('used'))return;t.classList.add('used');sel.push(+t.dataset.i);drawAns();say(cur.bank[+t.dataset.i])};
+    $('ans').onclick=e=>{const t=e.target.closest('.tile');if(!t||state!=='ask')return;const i=+t.dataset.i;sel=sel.filter(x=>x!==i);document.querySelector('#bank [data-i="'+i+'"]').classList.remove('used');drawAns()};}
+  if(cur.t==='pick'){const others=shuf(L.p.filter(x=>x!==p)).slice(0,2).map(x=>x[1]);cur.opts=shuf([p[1]].concat(others));
+    lb.innerHTML=`<p class="kind">O que significa?</p><div class="say"><button class="spk" id="sp">${SPK}</button><div class="sent">${esc(p[0])}</div></div><div class="opts" id="opts">${cur.opts.map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
+    $('sp').onclick=()=>say(p[0]);say(p[0]);$('opts').onclick=pickOpt;}
+  if(cur.t==='mc'){const m=cur.m;
+    lb.innerHTML=`<p class="kind">Escolha a opção certa</p><p class="q">${esc(m[0])}</p><div class="opts" id="opts">${m[1].map((o,i)=>`<button class="opt" data-i="${i}">${esc(o)}</button>`).join('')}</div>`;
+    $('opts').onclick=pickOpt;}
+  if(cur.t==='listen'){
+    lb.innerHTML=`<p class="kind">Escute e escreva em inglês</p><div class="say"><button class="spk" id="sp" aria-label="Ouvir">${SPK}</button><button class="spk sm" id="sl" aria-label="Ouvir devagar">${SLOW}</button></div><textarea id="inp" placeholder="Escreva o que ouviu" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>`;
+    $('sp').onclick=()=>say(p[0]);$('sl').onclick=()=>say(p[0],true);say(p[0]);hookInput();sk.classList.remove('hide');}
+  if(cur.t==='speak'){
+    lb.innerHTML=`<p class="kind">Fale esta frase em voz alta</p><div class="say"><button class="spk" id="sp" aria-label="Ouvir modelo">${SPK}</button><div class="sent">${esc(p[0])}</div></div><p style="color:var(--soft);margin:-6px 0 14px">${esc(p[1])}</p>
+    <div class="mic"><button id="micBtn" aria-label="Falar">${MIC}</button><span>Toque no microfone, fale a frase e toque de novo pra parar.</span></div>
+    <textarea id="inp" placeholder="Toque aqui, use o microfone do teclado (em inglês) e fale a frase" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>`;
+    $('sp').onclick=()=>say(p[0]);hookInput();sk.classList.remove('hide');
+    $('micBtn').onclick=()=>{if(!dict){$('inp').focus();toast(NODICT);return}if(listening){dict.stop().catch(()=>{});return}curInput=$('inp');curInput.dataset.base='';curInput.value='';
+      dict.start().catch(e=>{if(e&&e.code==='not_granted'){dict=null;toast(NODICT)}})};}
+}
+function hookInput(){const i=$('inp');curInput=i;i.oninput=()=>{$('go').disabled=!i.value.trim()}}
+function pickOpt(e){const b=e.target.closest('.opt');if(!b||state!=='ask')return;document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');sel=+b.dataset.i;$('go').disabled=false}
+function drawAns(){$('ans').innerHTML=sel.map(i=>`<button class="tile" data-i="${i}">${esc(cur.bank[i])}</button>`).join('');$('go').disabled=!sel.length}
+function check(){if(state!=='ask')return;const go=$('go');if(go.disabled)return;
+  let ok=false,note='';const p=cur.p;
+  if(cur.t==='tiles'){ok=norm(sel.map(i=>cur.bank[i]).join(' '))===norm(p[0])}
+  if(cur.t==='pick'){ok=cur.opts[sel]===p[1]}
+  if(cur.t==='mc'){ok=sel===cur.m[2];note=cur.m[3]}
+  if(cur.t==='listen'){const a=norm($('inp').value),b=norm(p[0]);const d=lev(a,b);ok=d<=Math.max(1,b.length*.06|0);if(ok&&d)note='Quase perfeito. Confere a escrita: '+esc(p[0])}
+  if(cur.t==='speak'){const said=norm($('inp').value).split(' '),want=norm(p[0]).split(' ');const miss=want.filter(w=>!said.includes(w));
+    ok=miss.length<=Math.floor(want.length*.2);
+    note=miss.length?'O microfone não entendeu: <b>'+esc(miss.join(', '))+'</b>. Ouve o modelo e repete essas palavras.':'O microfone entendeu tudo.';
+    if(listening&&dict)dict.stop().catch(()=>{})}
+  state='fb';beep(ok);
+  if(ok){if(!wrongs.has(cur))first++;foot('ok',['Mandou bem!','Isso aí!','Perfeito!','Boa, Kleber!'][Math.random()*4|0],note)}
+  else{const ans=cur.t==='mc'?cur.m[1][cur.m[2]]:cur.t==='pick'?p[1]:p[0];
+    foot('bad',cur.t==='speak'?'Quase lá':'Resposta certa:',(cur.t==='speak'?'':'<b>'+esc(ans)+'</b><br>')+(note||''));
+    if(cur.t!=='speak'){hearts--;$('hN').textContent=hearts;if(!wrongs.has(cur)){wrongs.add(cur);Q.push(cur)}}}
+  go.textContent='Continuar';go.disabled=false;$('skip').classList.add('hide');
+  if(hearts<=0){state='dead';go.textContent='Tentar de novo'}}
+$('go').onclick=()=>{if(state==='tip'){qi++;show();return}if(state==='ask'){check();return}
+  if(state==='dead'){start(LS.indexOf(L));return}
+  if(state==='end'){$('quit').onclick();return}
+  qi++;if(qi>=Q.length)finish();else show()};
+$('skip').onclick=()=>{if(listening&&dict)dict.stop().catch(()=>{});qi++;if(qi>=Q.length)finish();else show()};
+function finish(){const total=Q.filter(x=>x.t!=='tip').length-wrongs.size,acc=Math.round(first/Math.max(1,total)*100);
+  const perfect=!wrongs.size,xp=10+first+(perfect?5:0);
+  if(S.d!==today()){S.d=today();S.dXp=0}
+  if(S.last!==today()){S.streak=S.last===yest()?S.streak+1:1;S.last=today()}
+  S.xp+=xp;S.dXp+=xp;S.done[L.id]=Math.max(S.done[L.id]||0,acc||1);save();
+  state='end';foot('');$('lBar').style.width='100%';$('skip').classList.add('hide');
+  $('lb').innerHTML=`<div class="end"><svg viewBox="0 0 24 24" width="90" height="90"><path fill="#ffb020" d="m12 2 3 7 7 .6-5.3 4.6L18.4 22 12 18l-6.4 4 1.7-7.8L2 9.6 9 9z"/></svg><h2>${perfect?'Lição perfeita!':'Lição concluída!'}</h2><p>${esc(L.n)}</p>
+  <div class="cards"><div>XP ganho<b style="color:var(--sun)">+${xp}</b></div><div>Acertos de primeira<b style="color:var(--ok)">${acc}%</b></div></div>
+  <p>Ofensiva: ${S.streak} ${S.streak===1?'dia':'dias'}</p></div>`;
+  const go=$('go');go.textContent='Continuar';go.disabled=false;beep(true)}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!$('lesson').classList.contains('hide')&&!(e.target.tagName==='TEXTAREA'&&e.shiftKey)){if(e.target.tagName==='TEXTAREA')e.preventDefault();$('go').click()}});
+$('syncBtn').onclick=()=>{$('myCode').textContent=CODE;$('syncState').textContent=syncOk===false?'Sem conexão com o servidor agora. O progresso fica no aparelho e sobe quando a internet voltar.':'Progresso salvo na nuvem.';$('sheet').classList.remove('hide')};
+$('closeSheet').onclick=()=>$('sheet').classList.add('hide');
+$('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.add('hide')};
+$('copyCode').onclick=()=>{navigator.clipboard.writeText(CODE).then(()=>toast('Código copiado.')).catch(()=>toast('Copie o código manualmente.'))};
+$('useCode').onclick=()=>{const v=$('otherCode').value.trim();if(!isUUID(v)){toast('Esse código não parece certo.');return}
+  rpc('ingles_get',{p_codigo:v}).then(d=>{if(!d){toast('Não achei progresso com esse código.');return}
+    CODE=v;try{localStorage.setItem(KEY+'-code',CODE)}catch(e){}merge(d);save();renderHome();$('sheet').classList.add('hide');toast('Progresso sincronizado.')}).catch(()=>toast('Sem conexão. Tente de novo.'))};
+renderHome();
+}
+</script>
+</body>
+</html>
