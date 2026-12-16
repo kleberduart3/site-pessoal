@@ -153,7 +153,7 @@ function world() {
   import('./cidade.js').then(m => {
     $('whint').textContent = 'Carregando a cidade...';
     return m.init($('worldCv'), {scenarios: SC, getAv: () => avCfg(S().av), onProgress: f => { $('whint').textContent = 'Carregando a cidade... ' + Math.round(f * 100) + '%'; }, onTalk: c => { $('whint').classList.add('hide'); solo(c, true); }});
-  }).then(w => { W = w; A.W = W; $('whint').textContent = 'Toque no chão pra andar. Toque num personagem pra conversar.'; Object.keys(S().conv || {}).forEach(id => W.setDone(id)); }).catch(() => { wLoading = false; listHome(); A.toast('Não consegui abrir a cidade 3D. Mostrando a lista.'); });
+  }).then(w => { W = w; A.W = W; $('whint').textContent = 'Toque no chão pra andar. Toque num personagem pra conversar.'; Object.keys(S().conv || {}).forEach(id => W.setDone(id)); }).catch(e => { console.error('cidade', e && (e.stack || e.message || e)); wLoading = false; listHome(); A.toast('Não consegui abrir a cidade 3D. Mostrando a lista.'); });
 }
 
 /* ---------------- tela inicial do jogo ---------------- */
