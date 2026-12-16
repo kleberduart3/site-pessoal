@@ -39,6 +39,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
 .stat svg{width:22px;height:22px}
 .goal{margin:16px 0;padding:14px 16px;border:2px solid var(--line);border-radius:18px;display:grid;gap:8px}
 .goal b{font-size:15px}
+.rem{display:flex;align-items:center;gap:10px;margin-top:16px;padding:12px 14px;border:2px solid var(--line);border-radius:18px}
+.rem svg{width:30px;height:30px;flex:none}.rem div{flex:1;display:grid}.rem b{font-size:15px}.rem span{font-size:13px;color:var(--soft)}
+.rem select{font:800 16px Nunito,sans-serif;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 6px;min-height:44px}
+.rem button{min-height:44px;padding:0 14px;border-radius:12px;background:var(--brand);color:#fff;font-weight:900;box-shadow:0 3px 0 var(--brand2)}
+.rem button.off{background:var(--card);color:var(--soft);box-shadow:0 3px 0 var(--line)}
 .bar{height:14px;border-radius:9px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--sun);border-radius:9px;transition:width .4s}
 .unit{margin:22px 0 8px;padding:16px 18px;border-radius:18px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -64,6 +69,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-of
       <span class="stat" title="XP"><svg viewBox="0 0 24 24"><path fill="#ffb020" d="M13 2 4 14h6l-1 8 9-12h-6z"/></svg><span id="sXp">0</span></span>
     </div>
   </div>
+  <div class="rem"><svg viewBox="0 0 24 24"><path fill="#ffb020" d="M12 22a2.5 2.5 0 0 0 2.5-2.5h-5A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.8V3a1.5 1.5 0 0 0-3 0v1.2A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg><div><b>Lembrete diário</b><span id="remTxt">Desligado</span></div><select id="remH" aria-label="Horário do lembrete"></select><button id="remBtn">Ativar</button></div>
   <div class="goal"><b id="goalTxt">Meta do dia: 0 de 30 XP</b><div class="bar"><i id="goalBar" style="width:0"></i></div></div>
   <div id="units"></div>
   <p class="foot">Fase 1 do curso: falar de si sem travar. Teu progresso fica salvo.</p>
@@ -264,7 +270,7 @@ const SB='https://kaxtlbucpmbemdjwrsmo.supabase.co/rest/v1/rpc/',SBK='sb_publish
 const isUUID=v=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v||'');
 let CODE='';try{CODE=localStorage.getItem(KEY+'-code')||''}catch(e){}
 if(!isUUID(CODE)){CODE=crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));try{localStorage.setItem(KEY+'-code',CODE)}catch(e){}}
-function rpc(fn,body){return fetch(SB+fn,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(t=>t?JSON.parse(t):null)}
+function rpc(fn,body){return fetch(SB+fn,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json','Content-Profile':'cofrinho'},body:JSON.stringify(body)}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()}).then(t=>t?JSON.parse(t):null)}
 let chain=Promise.resolve(),syncOk=null;
 function setSync(ok){syncOk=ok;const b=$('syncBtn');if(b)b.dataset.ok=ok?'1':'0'}
 function push(){const copy=JSON.parse(JSON.stringify(S));chain=chain.then(()=>rpc('ingles_save',{p_codigo:CODE,p_dados:copy})).then(()=>setSync(true)).catch(()=>setSync(false))}
@@ -415,7 +421,34 @@ $('sheet').onclick=e=>{if(e.target.id==='sheet')$('sheet').classList.add('hide')
 $('copyCode').onclick=()=>{navigator.clipboard.writeText(CODE).then(()=>toast('Código copiado.')).catch(()=>toast('Copie o código manualmente.'))};
 $('useCode').onclick=()=>{const v=$('otherCode').value.trim();if(!isUUID(v)){toast('Esse código não parece certo.');return}
   rpc('ingles_get',{p_codigo:v}).then(d=>{if(!d){toast('Não achei progresso com esse código.');return}
-    CODE=v;try{localStorage.setItem(KEY+'-code',CODE)}catch(e){}merge(d);save();renderHome();$('sheet').classList.add('hide');toast('Progresso sincronizado.')}).catch(()=>toast('Sem conexão. Tente de novo.'))};
+    CODE=v;try{localStorage.setItem(KEY+'-code',CODE)}catch(e){}if(REM.on&&pushOk)remSub(false).catch(()=>{});merge(d);save();renderHome();$('sheet').classList.add('hide');toast('Progresso sincronizado.')}).catch(()=>toast('Sem conexão. Tente de novo.'))};
+/* lembrete diário (web push) */
+const VAPID='BLEmx7vATogSwpUPKmb-iFAJloYL507SIwyUYDhhREImaM4FRLUdga9r73On8ebLcNSBy6MlttiA7MRiA66S8iw';
+const FN='https://kaxtlbucpmbemdjwrsmo.supabase.co/functions/v1/ingles-lembrete';
+const ANON='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtheHRsYnVjcG1iZW1kandyc21vIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MzM2NTQsImV4cCI6MjEwOTIwOTY1NH0.IQKF9_om_VzXOisFVaoAiIJEOPhGVmg0UgRlN99iUl0';
+let REM={on:false,h:19};try{Object.assign(REM,JSON.parse(localStorage.getItem(KEY+'-rem'))||{})}catch(e){}
+const remSave=()=>{try{localStorage.setItem(KEY+'-rem',JSON.stringify(REM))}catch(e){}};
+const pushOk='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+$('remH').innerHTML=Array.from({length:17},(_,i)=>i+6).map(h=>`<option value="${h}">${h}h</option>`).join('');
+$('remH').value=REM.h;
+function remUI(){$('remTxt').textContent=REM.on?'Todo dia às '+REM.h+'h, se ainda não estudou':'Desligado';
+  const b=$('remBtn');b.textContent=REM.on?'Desligar':'Ativar';b.classList.toggle('off',REM.on)}
+function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))}
+async function remSub(test){const reg=await navigator.serviceWorker.ready;
+  const sub=(await reg.pushManager.getSubscription())||(await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(VAPID)}));
+  const j=sub.toJSON();await rpc('ingles_inscrever',{p_codigo:CODE,p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_hora:REM.h});
+  if(test)fetch(FN,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ANON},body:JSON.stringify({teste:true,endpoint:j.endpoint})}).catch(()=>{})}
+$('remBtn').onclick=async()=>{
+  if(REM.on){REM.on=false;remSave();remUI();try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await rpc('ingles_desinscrever',{p_endpoint:sub.endpoint}).catch(()=>{});await sub.unsubscribe()}}catch(e){}toast('Lembrete desligado.');return}
+  if(!pushOk){toast(/iPhone|iPad/.test(navigator.userAgent)?'No iPhone, primeiro adicione o app à Tela de Início e abra por lá.':'Este navegador não aceita notificações. Use o Chrome.');return}
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){toast('Notificações bloqueadas. Libere nas configurações do navegador pra este site.');return}
+  try{REM.on=true;await remSub(true);remSave();remUI();toast('Lembrete ativado. Deve chegar um aviso de teste agora.')}
+  catch(e){REM.on=false;remUI();toast('Não consegui ativar agora. Tente de novo com internet.')}};
+$('remH').onchange=()=>{REM.h=+$('remH').value;remSave();remUI();if(REM.on&&pushOk)remSub(false).then(()=>toast('Horário atualizado.')).catch(()=>toast('Sem conexão. Tente de novo.'))};
+remUI();
+if(REM.on&&pushOk&&Notification.permission==='granted')remSub(false).catch(()=>{});
+
 renderHome();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
